@@ -102,6 +102,8 @@ input[type=date].dpick{height:30px;border:1px solid var(--line2);border-radius:7
 .group-l{font-size:11.5px;color:var(--sub);margin:12px 0 2px;font-weight:500}
 .change{border-left:2px solid var(--acc);padding:8px 12px;background:var(--panel);border-radius:0 8px 8px 0;box-shadow:var(--sh);margin-bottom:6px;display:flex;gap:10px;align-items:flex-start}
 .change .body{flex:1}
+.role{display:inline-block;font-size:11px;line-height:16px;padding:0 6px;border:1px solid var(--line2);border-radius:4px;color:var(--ink2);margin-left:6px;vertical-align:1px;font-weight:500}
+.role.pending{color:var(--acc);border-color:var(--acc)}
 .tag-rv{font-size:11px;color:var(--acc);font-weight:600;margin-left:6px;white-space:nowrap}
 
 /* 회의록 */
@@ -501,9 +503,15 @@ function renderChanges() {
 function renderEvents() {
   const ev = live(day().events).sort((a, b) => (a.start || '99').localeCompare(b.start || '99'));
   $('evN').textContent = ev.length || '';
-  $('evList').innerHTML = ev.length ? ev.map(x => `<div class="item"><span class="t-time">${esc(x.start || '종일')}</span>
-    <div class="body"><div class="txt">${esc(x.title)}</div>${x.place || x.meetingId ? `<div class="meta">${x.place ? esc(x.place) : ''}${x.meetingId ? (x.place ? ', ' : '') + '회의록 있음' : ''}</div>` : ''}</div>
-    <div class="tools"><button class="x" data-del-ev="${x.id}">삭제</button></div></div>`).join('') : empty('일정이 없습니다');
+  const ROLE = { host: ['주최', ''], guest: ['참석', ''], pending: ['응답 필요', 'pending'] };
+  $('evList').innerHTML = ev.length ? ev.map(x => {
+    const rm = x.source === 'room' ? x.room || {} : null;
+    const role = rm ? ROLE[rm.role] || ROLE.guest : null;
+    const meta = [x.place ? esc(x.place) : '', rm && rm.role !== 'host' && rm.organizer ? `주최 ${esc(rm.organizer)}` : '', x.meetingId ? '회의록 있음' : ''].filter(Boolean).join(', ');
+    return `<div class="item"><span class="t-time">${esc(x.start || '종일')}${x.end ? `<br><span style="color:var(--faint)">${esc(x.end)}</span>` : ''}</span>
+    <div class="body"><div class="txt">${esc(x.title)}${role ? ` <span class="role ${role[1]}">${role[0]}</span>` : ''}</div>${meta ? `<div class="meta">${meta}</div>` : ''}</div>
+    <div class="tools">${!x.meetingId ? `<button class="x" data-mk-mt="${x.id}">회의록 만들기</button>` : ''}${rm ? '' : `<button class="x" data-del-ev="${x.id}">삭제</button>`}</div></div>`;
+  }).join('') : empty('일정이 없습니다');
 }
 function todoRow(x) {
   const late = !x.done && x.due && x.due < cur;
@@ -569,6 +577,11 @@ const mark = x => { x.del = true; x.u = Date.now(); };
 document.addEventListener('click', e => {
   const D = e.target.dataset || {};
   if (D.delCh) { mark(findIn(day().changes, D.delCh)); touch(dp()); render(); }
+  if (D.mkMt) {
+    const ev = findIn(day().events, D.mkMt), id = uid(), u = Date.now();
+    day().meetings.push({ id, u, start: ev.start, title: ev.title, people: '', cat: 'DB 분배', agenda: '', notes: '', decisions: [], actions: [], place: ev.place || '' });
+    ev.meetingId = id; ev.u = u; touch(dp()); setTab('meet'); toast('회의록을 만들었습니다');
+  }
   if (D.delEv) { mark(findIn(day().events, D.delEv)); touch(dp()); render(); }
   if (D.delTd) { mark(findIn(todos().items, D.delTd)); touch('todos.json'); render(); }
   if (D.delMm) { mark(findIn(day().memos, D.delMm)); touch(dp()); render(); }
