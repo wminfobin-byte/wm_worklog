@@ -134,6 +134,7 @@ input[type=date].dpick{height:30px;border:1px solid var(--line2);border-radius:7
 .preview .h2{font-weight:700}
 .preview .gt{color:#1F3864;padding-left:14px}
 .preview .ph-txt{color:var(--faint);font-style:italic}
+.preview .capbox{margin:6px 0;padding:14px;border:1px dashed var(--line2);border-radius:6px;color:var(--sub);font-size:12px;background:#FAFAF9}
 .preview .sig{margin-top:14px;color:#1F3864;font-size:12px;border-top:1px solid var(--line);padding-top:10px}
 
 /* 설정 */
@@ -265,16 +266,18 @@ ol.steps{margin:8px 0 0;padding-left:18px;color:var(--ink2)} ol.steps li{margin:
       <dt>제목</dt><dd class="sj" id="rvSubject"></dd>
       <dt>받는 사람</dt><dd>executive@weaversmind.com</dd>
       <dt>참조</dt><dd>박하늘, 최근수</dd>
+      <dt>숨은 참조</dt><dd>나 (info_bin@weaversmind.com)</dd>
+      <dt>첨부</dt><dd id="rvAttach">없음</dd>
     </dl>
     <div class="rv-bar">
       <button class="btn" id="rvBuild">기록으로 초안 만들기</button>
       <button class="btn" id="rvCopy">복사</button>
       <span class="n" id="rvState" style="color:var(--sub);font-size:12px"></span>
-      <button class="btn pri" id="rvSend" disabled title="다음 단계에서 연결" style="margin-left:auto">보내기</button>
+      <button class="btn pri" id="rvSend" style="margin-left:auto">보내기</button>
     </div>
     <div class="rv-split">
       <div class="rv-pane"><div class="ph"><span>편집</span><span>자동 저장</span></div><textarea id="reviewText" spellcheck="false" placeholder="[기록으로 초안 만들기]를 누르면 오늘 기록이 1~5번 칸에 채워집니다."></textarea></div>
-      <div class="rv-pane"><div class="ph"><span>메일 미리보기</span><span>서명은 발송 때 붙음</span></div><div class="preview" id="rvPreview"></div></div>
+      <div class="rv-pane"><div class="ph"><span>메일 미리보기</span><span>서명은 발송 때 붙음</span></div><div id="rvNotice" class="hide" style="padding:10px 14px;border-bottom:1px solid var(--line);font-size:12px;color:var(--ink2);background:#FFF8F4"></div><div class="preview" id="rvPreview"></div></div>
     </div>
   </section>
 
@@ -479,7 +482,7 @@ function render() {
   if (!docs[dp()] || !docs['todos.json']) return;
   if (tab === 'today') { renderStats(); renderChanges(); renderEvents(); renderTodos(); renderMemos(); }
   if (tab === 'meet') renderMeetings();
-  if (tab === 'review') renderReview();
+  if (tab === 'review') { renderReview(); if (outbox?.date !== cur) pollOutbox(); }
   if (tab === 'setup') { $('cfRepo').value = cfg.repo; $('cfName').value = cfg.name; $('cfToken').value = cfg.token ? '••••••••••••' : ''; }
 }
 function renderStats() {
@@ -641,6 +644,8 @@ function previewHTML(text) {
     if (/^\s*[A-Z]\. /.test(l)) return `<div class="h2">${e}</div>`;
     if (/^\s*&gt;|^\s*>/.test(l)) return `<div class="gt">${e}</div>`;
     if (l === PH) return `<div class="ph-txt">${e}</div>`;
+    const cap = l.match(/^\s*\[캡처:\s*(.+?)\s*\]\s*$/);
+    if (cap) return `<div class="capbox">캡처 이미지: ${esc(cap[1])}${(day().review?.caps || {})[cap[1]] ? '' : ' (파일 없음)'}</div>`;
     return `<div>${e}</div>`;
   }).join('') + `<div class="sig">${esc(cfg.name)} l 세일즈마케팅실 / 사원<br>㈜위버스마인드</div>`;
 }
@@ -649,13 +654,69 @@ function renderReview() {
   const r = day().review;
   if (document.activeElement !== $('reviewText')) $('reviewText').value = r?.text || '';
   $('rvPreview').innerHTML = $('reviewText').value ? previewHTML($('reviewText').value) : '<div class="ph-txt">초안이 없습니다</div>';
-  $('rvState').textContent = r?.text ? `저장 ${new Date(r.u).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}` : '';
+  $('rvState').textContent = r?.text ? `${r.by === 'auto' ? '자동 초안' : '저장'} ${new Date(r.u).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}` : '';
+  const at = (r?.attach || []).map(f => f.split(/[\\/]/).pop());
+  $('rvAttach').textContent = at.length ? at.join(', ') : '없음';
+  const nb = $('rvNotice'); nb.classList.add('hide');
+  if (r?.autoDraft && r.by !== 'auto') { nb.classList.remove('hide'); nb.innerHTML = `자동 초안이 따로 있습니다 (${new Date(r.autoDraft.u).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}). <button class="btn" id="rvUseAuto" style="height:24px;margin-left:6px">자동 초안으로 바꾸기</button>`; }
+  renderSendState();
 }
+let outbox = null, obTimer = null;
+function renderSendState() {
+  const b = $('rvSend');
+  if (outbox?.date !== cur) { b.disabled = false; b.textContent = '보내기'; return; }
+  const t = x => new Date(x).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+  if (outbox.status === 'sent') { b.disabled = true; b.textContent = `보냄 ${t(outbox.sentAt)}`; }
+  else if (outbox.status === 'requested') { b.disabled = true; b.textContent = '보내는 중'; }
+  else { b.disabled = false; b.textContent = '다시 보내기'; if (outbox.reason) $('rvState').textContent = '발송 안 됨: ' + outbox.reason; }
+}
+async function pollOutbox(rounds = 0) {
+  clearTimeout(obTimer);
+  if (!cfg.token) return;
+  try { const { data } = await ghGet(`outbox/${cur}.json`); outbox = data; renderSendState(); } catch {}
+  if (outbox?.status === 'requested' && rounds < 40) obTimer = setTimeout(() => pollOutbox(rounds + 1), 15000);
+  else if (outbox?.status === 'sent' && rounds) toast('데일리 리뷰를 보냈습니다');
+}
+$('rvSend').onclick = async () => {
+  const text = $('reviewText').value.trim();
+  if (!text) return toast('본문이 비어 있습니다');
+  if (cur !== todayStr()) return toast('오늘 날짜의 리뷰만 보낼 수 있습니다');
+  if (text.includes(PH) && !confirm('마감 성과 자리 표시가 그대로 있습니다. 그래도 보낼까요?')) return;
+  const caps = (text.match(/^\s*\[캡처:.*\]\s*$/gm) || []).length;
+  const at = (day().review?.attach || []).length;
+  if (!confirm(`이 내용으로 보낼까요?
+
+제목: ${subject()}
+받는 사람: executive@weaversmind.com
+참조: 박하늘, 최근수
+숨은 참조: 나
+본문 캡처 ${caps}장, 첨부 ${at}개
+
+내 PC 감시 프로그램이 1분 안에 하이웍스로 보냅니다.`)) return;
+  saveReview();
+  const p = `outbox/${cur}.json`;
+  try {
+    for (let i = 0; i < 3; i++) {
+      const { data, sha } = await ghGet(p);
+      if (data?.status === 'sent') { outbox = data; renderSendState(); return toast('오늘은 이미 보냈습니다'); }
+      const body = { date: cur, subject: subject(), text: $('reviewText').value, status: 'requested', requestedAt: Date.now(), device: /Mobi/.test(navigator.userAgent) ? '휴대폰' : 'PC' };
+      const r = await ghPut(p, body, sha);
+      if (!r.conflict) { outbox = body; renderSendState(); toast('발송을 요청했습니다'); pollOutbox(1); return; }
+    }
+    toast('요청 저장 충돌, 다시 눌러 주세요');
+  } catch (e) { toast('요청 실패: ' + e.message); }
+};
+document.addEventListener('click', e => {
+  if (e.target.id !== 'rvUseAuto') return;
+  const r = day().review; if (!confirm('지금 초안을 자동 초안으로 바꿀까요?')) return;
+  day().review = Object.assign({}, r.autoDraft, { u: Date.now(), autoDraft: null });
+  $('reviewText').value = day().review.text; touch(dp()); renderReview();
+});
 $('rvBuild').onclick = () => {
   if ($('reviewText').value.trim() && !confirm('기록으로 초안을 새로 만들까요? 직접 고친 내용은 사라집니다.')) return;
   $('reviewText').value = buildReview(); saveReview();
 };
-function saveReview() { day().review = { text: $('reviewText').value, u: Date.now() }; touch(dp()); renderReview(); }
+function saveReview() { day().review = Object.assign({}, day().review || {}, { text: $('reviewText').value, u: Date.now(), by: 'user' }); touch(dp()); renderReview(); }
 let rvT; $('reviewText').oninput = () => { $('rvPreview').innerHTML = previewHTML($('reviewText').value); clearTimeout(rvT); rvT = setTimeout(saveReview, 1200); };
 $('rvCopy').onclick = async () => { await navigator.clipboard.writeText(subject() + '\n\n' + $('reviewText').value); toast('제목과 본문을 복사했습니다'); };
 
