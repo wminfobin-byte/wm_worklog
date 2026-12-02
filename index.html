@@ -548,7 +548,7 @@ function renderEvents() {
     const rm = x.source === 'room' ? x.room || {} : null;
     const role = rm ? ROLE[rm.role] || ROLE.guest : null;
     const meta = [x.place ? esc(x.place) : '', rm && rm.role !== 'host' && rm.organizer ? `주최 ${esc(rm.organizer)}` : '', x.meetingId ? '회의록 있음' : ''].filter(Boolean).join(', ');
-    return `<div class="item"><span class="t-time">${esc(x.start || '미정')}${x.end ? `<br><span style="color:var(--faint)">${esc(x.end)}</span>` : ''}</span>
+    return `<div class="item"><span class="t-time">${esc(x.allDay ? '종일' : (x.start || '미정'))}${x.end ? `<br><span style="color:var(--faint)">${esc(x.end)}</span>` : ''}</span>
     <div class="body"><div class="txt">${esc(x.title)}${role ? ` <span class="role ${role[1]}">${role[0]}</span>` : ''}</div>${meta ? `<div class="meta">${meta}</div>` : ''}</div>
     <div class="tools">${!x.meetingId ? `<button class="x" data-mk-mt="${x.id}">회의록 만들기</button>` : ''}${rm ? '' : `<button class="x" data-del-ev="${x.id}">삭제</button>`}</div></div>`;
   }).join('') : empty('일정이 없습니다');
