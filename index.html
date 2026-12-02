@@ -106,6 +106,29 @@ input[type=date].dpick{height:30px;border:1px solid var(--line2);border-radius:7
 .role.pending{color:var(--acc);border-color:var(--acc)}
 .tag-rv{font-size:11px;color:var(--acc);font-weight:600;margin-left:6px;white-space:nowrap}
 
+/* 캘린더 */
+.cal-bar{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.cal-bar h2{margin:0;white-space:nowrap;font-size:18px;font-weight:650;letter-spacing:-.02em}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:var(--line);gap:1px;border-radius:12px;overflow:hidden;box-shadow:var(--sh)}
+.cal .dow{background:var(--panel);padding:8px 10px;font-size:11.5px;color:var(--sub);font-weight:500}
+.cal .dow.sun,.cal .d.sun .num{color:#B91C1C}.cal .dow.sat,.cal .d.sat .num{color:#1D4ED8}
+.cal .d{background:var(--panel);min-height:112px;padding:6px 8px;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-width:0}
+.cal .d:hover{background:#FCFCFB;box-shadow:inset 0 0 0 1px var(--line2)}
+.cal .d.out{background:#FAFAF9}.cal .d.out .num{color:var(--faint)}
+.cal .num{font-size:12px;font-weight:600;color:var(--ink2);display:flex;align-items:center;gap:6px}
+.cal .d.today .num b{background:var(--ink);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-grid;place-items:center;margin:-2px 0 -2px -4px}
+.cal .d.sel{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.cal .ch{width:6px;height:6px;border-radius:50%;background:var(--acc)}
+.cal .e{font-size:11.5px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:1px 5px;border-radius:4px;background:var(--hover);color:var(--ink)}
+.cal .e.room{background:#EEF2FF;color:#1E3A8A}
+.cal .e.pending{background:#FFF1EA;color:#9A3412}
+.cal .e.due{background:none;color:var(--warn);padding-left:0}
+.cal .e .tm{color:var(--sub);margin-right:4px}
+.cal .more{font-size:11px;color:var(--sub);padding-left:5px}
+.cal-legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--sub)}
+.cal-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.lg-room{background:#EEF2FF;border:1px solid #C7D2FE}.lg-ev{background:var(--hover);border:1px solid var(--line2)}.lg-due{background:#FEE2E2}.lg-ch{background:var(--acc);border-radius:50%!important;width:7px!important;height:7px!important}
+
 /* 회의록 */
 .meet{background:var(--panel);border-radius:12px;box-shadow:var(--sh);padding:18px 20px;margin-bottom:14px}
 .meet-h{display:flex;align-items:center;gap:10px}
@@ -154,6 +177,7 @@ ol.steps{margin:8px 0 0;padding-left:18px;color:var(--ink2)} ol.steps li{margin:
 
 @media (max-width:1000px){.grid{grid-template-columns:1fr;gap:4px}.rv-split{grid-template-columns:1fr}.preview{min-height:0}}
 @media (max-width:760px){
+  .cal .d{min-height:64px;padding:4px}.cal .e{font-size:10px;padding:0 3px}.cal .e .tm{display:none}.cal .dow{padding:6px 4px;text-align:center}
   body{font-size:14.5px}
   .app{grid-template-columns:1fr}
   aside{display:none}
@@ -179,9 +203,10 @@ ol.steps{margin:8px 0 0;padding-left:18px;color:var(--ink2)} ol.steps li{margin:
 <aside>
   <div class="brand"><i></i>Worklog</div>
   <button class="nav on" data-tab="today">오늘<kbd>1</kbd></button>
-  <button class="nav" data-tab="meet">회의록<kbd>2</kbd></button>
-  <button class="nav" data-tab="review">데일리 리뷰<kbd>3</kbd></button>
-  <button class="nav" data-tab="setup">설정<kbd>4</kbd></button>
+  <button class="nav" data-tab="cal">캘린더<kbd>2</kbd></button>
+  <button class="nav" data-tab="meet">회의록<kbd>3</kbd></button>
+  <button class="nav" data-tab="review">데일리 리뷰<kbd>4</kbd></button>
+  <button class="nav" data-tab="setup">설정<kbd>5</kbd></button>
   <div class="side-foot">
     <div class="sync" id="sync"><i></i><span>연결 전</span></div>
     <div id="whoami"></div>
@@ -249,6 +274,20 @@ ol.steps{margin:8px 0 0;padding-left:18px;color:var(--ink2)} ol.steps li{margin:
     </div>
   </section>
 
+  <!-- 캘린더 -->
+  <section id="tab-cal" class="hide">
+    <div class="cal-bar">
+      <h2 id="calTitle"></h2>
+      <div class="dnav" style="margin-left:auto">
+        <button class="ibtn" id="calPrev" title="이전 달">‹</button>
+        <button class="btn" id="calNow">이번 달</button>
+        <button class="ibtn" id="calNext" title="다음 달">›</button>
+      </div>
+    </div>
+    <div class="cal" id="calGrid"></div>
+    <div class="cal-legend"><span><i class="lg-room"></i>회의실 예약</span><span><i class="lg-ev"></i>일정</span><span><i class="lg-due"></i>할 일 마감</span><span><i class="lg-ch"></i>바뀐 것 있음</span><span id="calLoad" style="margin-left:auto"></span></div>
+  </section>
+
   <!-- 회의록 -->
   <section id="tab-meet" class="hide">
     <div class="newmeet">
@@ -310,6 +349,7 @@ ol.steps{margin:8px 0 0;padding-left:18px;color:var(--ink2)} ol.steps li{margin:
 
 <nav class="bottom" id="bottom">
   <button data-tab="today" class="on">오늘</button>
+  <button data-tab="cal">캘린더</button>
   <button data-tab="meet">회의록</button>
   <button data-tab="review">리뷰</button>
   <button data-tab="setup">설정</button>
@@ -431,9 +471,8 @@ let tab = 'today';
 function setTab(t) {
   tab = t;
   document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
-  for (const k of ['today', 'meet', 'review', 'setup']) $('tab-' + k).classList.toggle('hide', k !== t);
+  for (const k of ['today', 'cal', 'meet', 'review', 'setup']) $('tab-' + k).classList.toggle('hide', k !== t);
   render();
-  if (t === 'today' && matchMedia('(min-width:761px)').matches) $('capIn').focus();
 }
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => setTab(b.dataset.tab));
 
@@ -450,7 +489,7 @@ function setCap(k) {
   capK = k;
   document.querySelectorAll('#capSeg button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
   $('capIn').placeholder = CAP[k].ph;
-  $('capOpts').innerHTML = CAP[k].opts() + `<span class="cap-hint"><kbd>Enter</kbd> 저장 <kbd>Tab</kbd> 종류 바꾸기 <kbd>/</kbd> 입력창</span>`;
+  $('capOpts').innerHTML = CAP[k].opts() + `<span class="cap-hint"><kbd>/</kbd> 입력 <kbd>Enter</kbd> 저장 <kbd>Tab</kbd> 종류 <kbd>Esc</kbd> 나가기</span>`;
 }
 $('capSeg').onclick = e => { const b = e.target.closest('button'); if (b) { setCap(b.dataset.k); $('capIn').focus(); } };
 $('capIn').onkeydown = e => {
@@ -483,6 +522,7 @@ function render() {
   renderHead();
   if (!docs[dp()] || !docs['todos.json']) return;
   if (tab === 'today') { renderStats(); renderChanges(); renderEvents(); renderTodos(); renderMemos(); }
+  if (tab === 'cal') renderCal();
   if (tab === 'meet') renderMeetings();
   if (tab === 'review') { renderReview(); if (outbox?.date !== cur) pollOutbox(); }
   if (tab === 'setup') { $('cfRepo').value = cfg.repo; $('cfName').value = cfg.name; $('cfToken').value = cfg.token ? '••••••••••••' : ''; }
@@ -546,7 +586,7 @@ function renderMeetings() {
   $('mtList').innerHTML = ms.length ? ms.map(m => {
     const n = peopleList(m.people).length;
     return `<div class="meet" data-mt="${m.id}">
-    <div class="meet-h"><span class="t-time">${esc(m.start || '')}</span><h3>${esc(m.title)}</h3>${catTag(m.cat)}<button class="x" data-del-mt="${m.id}" style="margin-left:auto">삭제</button></div>
+    <div class="meet-h"><span class="t-time">${esc(m.start || '')}</span><h3>${esc(m.title)}</h3><select class="inp" data-f="cat" style="height:26px;font-size:12px;padding:0 6px">${CATS.map(c => `<option${c === m.cat ? ' selected' : ''}>${c}</option>`).join('')}</select><button class="x" data-del-mt="${m.id}" style="margin-left:auto">삭제</button></div>
     <div class="meet-meta"><span>${m.people ? esc(m.people) : '참석자 없음'}</span><span class="room">${roomFor(n)}</span></div>
     <div class="fld"><label>안건</label><textarea class="area" rows="2" data-f="agenda">${esc(m.agenda || '')}</textarea></div>
     <div class="fld"><label>회의 메모</label><textarea class="area" rows="5" data-f="notes" placeholder="대충 적어도 됩니다">${esc(m.notes || '')}</textarea></div>
@@ -558,6 +598,60 @@ function renderMeetings() {
     </div>`;
   }).join('') : `<div class="meet">${empty('이 날 회의가 없습니다')}</div>`;
 }
+
+// ───────── 캘린더 ─────────
+let calMonth = cur.slice(0, 7), calSeq = 0;
+const monthAdd = (ym, n) => { const d = new Date(ym + '-01T00:00:00'); d.setMonth(d.getMonth() + n); return ymd(d).slice(0, 7); };
+function moveMonth(n) { calMonth = monthAdd(calMonth, n); renderCal(); }
+async function ghList(dir) {
+  const r = await fetch(api(dir) + `?ref=main&t=${Date.now()}`, { headers: hdr(), cache: 'no-store' });
+  if (r.status === 404) return [];
+  if (!r.ok) throw new Error(`목록 실패 ${r.status}`);
+  return r.json();
+}
+function calStart(ym) { const first = new Date(ym + '-01T00:00:00'), start = new Date(first); start.setDate(1 - first.getDay()); return start; }
+async function monthDocs(ym) {
+  // days/ 목록에서 그 달(앞뒤 칸 포함) 파일만 골라, 이미 받아 둔 것과 sha가 같으면 다시 받지 않는다
+  if (!cfg.token) return;
+  const want = new Set(), start = calStart(ym);
+  for (let i = 0; i < 42; i++) { const d = new Date(start); d.setDate(start.getDate() + i); want.add(ymd(d)); }
+  const list = await ghList('days');
+  await Promise.all(list.filter(f => want.has(f.name.slice(0, 10))).map(async f => {
+    const p = 'days/' + f.name, d = docs[p] || cacheGet(p);
+    if (d && (d.sha === f.sha || d.dirty)) { docs[p] = d; return; }
+    const { data, sha } = await ghGet(p);
+    docs[p] = { data, sha, dirty: false }; cacheSet(p);
+  }));
+}
+function renderCalGrid() {
+  const [y, m] = calMonth.split('-').map(Number);
+  $('calTitle').textContent = `${y}년 ${m}월`;
+  const start = calStart(calMonth), t = todayStr(), dues = {};
+  for (const x of live(docs['todos.json']?.data?.items)) if (!x.done && x.due) (dues[x.due] ||= []).push(x);
+  let h = ['일', '월', '화', '수', '목', '금', '토'].map((w, i) => `<div class="dow ${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${w}</div>`).join('');
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i);
+    const s = ymd(d), doc = docs[dayPath(s)]?.data, dow = d.getDay();
+    const ev = live(doc?.events).sort((a, b) => (a.start || '99').localeCompare(b.start || '99'));
+    const items = ev.map(x => `<div class="e ${x.source === 'room' ? (x.room?.role === 'pending' ? 'pending' : 'room') : ''}" title="${esc((x.start || '') + ' ' + x.title + (x.place ? ' @' + x.place : ''))}"><span class="tm">${esc(x.start || '')}</span>${esc(x.title)}</div>`)
+      .concat((dues[s] || []).map(x => `<div class="e due" title="마감: ${esc(x.text)}">마감 ${esc(x.text)}</div>`));
+    const MAX = 3;
+    h += `<div class="d ${d.getMonth() !== m - 1 ? 'out' : ''} ${s === t ? 'today' : ''} ${s === cur ? 'sel' : ''} ${dow === 0 ? 'sun' : dow === 6 ? 'sat' : ''}" data-cal="${s}">
+      <div class="num"><b>${d.getDate()}</b>${live(doc?.changes).length ? '<i class="ch" title="바뀐 것 있음"></i>' : ''}</div>
+      ${items.slice(0, MAX).join('')}${items.length > MAX ? `<div class="more">+${items.length - MAX}</div>` : ''}</div>`;
+  }
+  $('calGrid').innerHTML = h;
+}
+async function renderCal() {
+  renderCalGrid();
+  const seq = ++calSeq; $('calLoad').textContent = cfg.token ? '불러오는 중' : '';
+  try { await monthDocs(calMonth); if (seq === calSeq) { renderCalGrid(); $('calLoad').textContent = ''; } }
+  catch (e) { if (seq === calSeq) $('calLoad').textContent = '불러오기 실패: ' + e.message; }
+}
+$('calPrev').onclick = () => moveMonth(-1);
+$('calNext').onclick = () => moveMonth(1);
+$('calNow').onclick = () => { calMonth = todayStr().slice(0, 7); renderCal(); };
+$('calGrid').onclick = e => { const c = e.target.closest('[data-cal]'); if (!c) return; calMonth = c.dataset.cal.slice(0, 7); openDay(c.dataset.cal); setTab('today'); };
 
 // ───────── 입력 이벤트 ─────────
 const catOpts = sel => { sel.innerHTML = CATS.map(c => `<option>${c}</option>`).join(''); sel.value = 'DB 분배'; };
@@ -760,13 +854,14 @@ $('prevDay').onclick = () => openDay(addDays(cur, -1));
 $('nextDay').onclick = () => openDay(addDays(cur, 1));
 $('todayBtn').onclick = () => openDay(todayStr());
 document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { document.activeElement.blur(); return; }
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
   if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
-  const tabs = { 1: 'today', 2: 'meet', 3: 'review', 4: 'setup' };
+  const tabs = { 1: 'today', 2: 'cal', 3: 'meet', 4: 'review', 5: 'setup' };
   if (tabs[e.key]) { e.preventDefault(); setTab(tabs[e.key]); }
   if (e.key === '/') { e.preventDefault(); if (tab !== 'today') setTab('today'); $('capIn').focus(); }
-  if (e.key === 'ArrowLeft') openDay(addDays(cur, -1));
-  if (e.key === 'ArrowRight') openDay(addDays(cur, 1));
+  if (e.key === 'ArrowLeft') { if (tab === 'cal') moveMonth(-1); else openDay(addDays(cur, -1)); }
+  if (e.key === 'ArrowRight') { if (tab === 'cal') moveMonth(1); else openDay(addDays(cur, 1)); }
   if (e.key === 't') openDay(todayStr());
 });
 window.addEventListener('focus', () => { for (const p of [dp(), 'todos.json']) if (!docs[p]?.dirty) load(p).then(render); });
@@ -774,7 +869,7 @@ window.addEventListener('beforeunload', e => { if (Object.values(docs).some(d =>
 
 setCap('memo');
 if (!cfg.token) setSync('설정에서 토큰을 넣어 주세요', 'err');
-openDay(cur).then(() => { if (!cfg.token) setTab('setup'); else if (matchMedia('(min-width:761px)').matches) $('capIn').focus(); });
+openDay(cur).then(() => { if (!cfg.token) setTab('setup'); });
 </script>
 </body>
 </html>
