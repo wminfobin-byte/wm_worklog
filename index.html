@@ -118,6 +118,7 @@ input[type=date].dpick{height:30px;border:1px solid var(--line2);border-radius:7
 .cal .num{font-size:12px;font-weight:600;color:var(--ink2);display:flex;align-items:center;gap:6px}
 .cal .d.today .num b{background:var(--ink);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-grid;place-items:center;margin:-2px 0 -2px -4px}
 .cal .d.sel{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.cal .hol{font-size:11px;font-weight:500;color:#B91C1C;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cal .ch{width:6px;height:6px;border-radius:50%;background:var(--acc)}
 .cal .e{font-size:11.5px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:1px 5px;border-radius:4px;background:var(--hover);color:var(--ink)}
 .cal .e.room{background:#EEF2FF;color:#1E3A8A}
@@ -285,7 +286,7 @@ ol.steps{margin:8px 0 0;padding-left:18px;color:var(--ink2)} ol.steps li{margin:
       </div>
     </div>
     <div class="cal" id="calGrid"></div>
-    <div class="cal-legend"><span><i class="lg-room"></i>회의실 예약</span><span><i class="lg-ev"></i>일정</span><span><i class="lg-due"></i>할 일 마감</span><span><i class="lg-ch"></i>바뀐 것 있음</span><span id="calLoad" style="margin-left:auto"></span></div>
+    <div class="cal-legend"><span><i class="lg-room"></i>회의실 예약</span><span><i class="lg-ev"></i>일정</span><span><i class="lg-due"></i>할 일 마감</span><span><i class="lg-ch"></i>바뀐 것 있음</span><span style="color:#B91C1C">빨간 날: 일요일, 공휴일</span><span id="calLoad" style="margin-left:auto"></span></div>
   </section>
 
   <!-- 회의록 -->
@@ -373,6 +374,7 @@ const addDays = (s, n) => { const d = new Date(s + 'T00:00:00'); d.setDate(d.get
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 const md = s => { const d = new Date(s + 'T00:00:00'); return `${d.getMonth() + 1}/${d.getDate()}(${WEEK[d.getDay()]})`; };
 const nowHM = () => { const d = new Date(); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const holiday = s => docs['holidays.json']?.data?.items?.[s] || '';
 const weekNo = s => { const d = new Date(s + 'T00:00:00'); const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return Math.ceil(((t - y) / 864e5 + 1) / 7); };
 let cur = todayStr();
 
@@ -420,7 +422,7 @@ function mergeDoc(local, remote) {
 }
 
 const docs = {};   // path → { data, sha, dirty }
-const blank = path => path === 'todos.json' ? { items: [] } : { date: path.slice(5, 15), changes: [], events: [], memos: [], meetings: [], review: null };
+const blank = path => path === 'holidays.json' ? { items: {} } : path === 'todos.json' ? { items: [] } : { date: path.slice(5, 15), changes: [], events: [], memos: [], meetings: [], review: null };
 function cacheGet(path) { try { return JSON.parse(localStorage.getItem(LS.cache + path)); } catch { return null; } }
 function cacheSet(path) { localStorage.setItem(LS.cache + path, JSON.stringify(docs[path])); }
 
@@ -513,8 +515,9 @@ const empty = t => `<div class="empty">${t}</div>`;
 function renderHead() {
   const d = new Date(cur + 'T00:00:00'), t = todayStr();
   $('hDate').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 ${WEEK[d.getDay()]}요일`;
+  $('hDate').style.color = holiday(cur) || d.getDay() === 0 ? '#B91C1C' : '';
   const diff = Math.round((d - new Date(t + 'T00:00:00')) / 864e5);
-  $('hSub').textContent = `${d.getFullYear()}년 ${weekNo(cur)}주차` + (diff === 0 ? ', 오늘' : diff === -1 ? ', 어제' : diff === 1 ? ', 내일' : '');
+  $('hSub').textContent = `${d.getFullYear()}년 ${weekNo(cur)}주차` + (diff === 0 ? ', 오늘' : diff === -1 ? ', 어제' : diff === 1 ? ', 내일' : '') + (holiday(cur) ? `, ${holiday(cur)}` : '');
   $('dateInp').value = cur;
   $('whoami').textContent = cfg.name;
 }
@@ -636,8 +639,9 @@ function renderCalGrid() {
     const items = ev.map(x => `<div class="e ${x.source === 'room' ? (x.room?.role === 'pending' ? 'pending' : 'room') : ''}" title="${esc((x.start || '') + ' ' + x.title + (x.place ? ' @' + x.place : ''))}"><span class="tm">${esc(x.start || '')}</span>${esc(x.title)}</div>`)
       .concat((dues[s] || []).map(x => `<div class="e due" title="마감: ${esc(x.text)}">마감 ${esc(x.text)}</div>`));
     const MAX = 3;
-    h += `<div class="d ${d.getMonth() !== m - 1 ? 'out' : ''} ${s === t ? 'today' : ''} ${s === cur ? 'sel' : ''} ${dow === 0 ? 'sun' : dow === 6 ? 'sat' : ''}" data-cal="${s}">
-      <div class="num"><b>${d.getDate()}</b>${live(doc?.changes).length ? '<i class="ch" title="바뀐 것 있음"></i>' : ''}</div>
+    const hol = holiday(s);
+    h += `<div class="d ${d.getMonth() !== m - 1 ? 'out' : ''} ${s === t ? 'today' : ''} ${s === cur ? 'sel' : ''} ${dow === 0 || hol ? 'sun' : dow === 6 ? 'sat' : ''}" data-cal="${s}">
+      <div class="num"><b>${d.getDate()}</b>${hol ? `<span class="hol">${esc(hol)}</span>` : ''}${live(doc?.changes).length ? '<i class="ch" title="바뀐 것 있음"></i>' : ''}</div>
       ${items.slice(0, MAX).join('')}${items.length > MAX ? `<div class="more">+${items.length - MAX}</div>` : ''}</div>`;
   }
   $('calGrid').innerHTML = h;
@@ -846,7 +850,7 @@ $('cfForget').onclick = () => { if (!confirm('이 기기에서 토큰을 지울�
 // ───────── 날짜 이동, 단축키 ─────────
 async function openDay(s) {
   cur = s; render();
-  await Promise.all([load('todos.json'), load(dayPath(s))]);
+  await Promise.all([load('todos.json'), load(dayPath(s)), docs['holidays.json']?.sha ? null : load('holidays.json')]);
   render();
 }
 $('dateInp').onchange = e => e.target.value && openDay(e.target.value);
