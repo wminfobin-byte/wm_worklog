@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>업무 기록</title>
+<style>
+:root{--ink:#111827;--sub:#6B7280;--line:#E5E7EB;--bg:#F5F6F8;--card:#fff;--acc:#F15A24;--acc2:#FFF1EA;--ok:#1B8A5A;--warn:#B91C1C}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.6 'Pretendard','맑은 고딕','Malgun Gothic',sans-serif;word-break:keep-all;overflow-wrap:break-word}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:820px;margin:0 auto;padding:0 12px 80px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0 6px}
+.top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.top h1{font-size:16px;margin:0 8px 0 0}
+.datebar{display:flex;align-items:center;gap:4px}
+.datebar input{padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.sync{margin-left:auto;font-size:12px;color:var(--sub)}
+.sync.err{color:var(--warn);font-weight:600}
+.tabs{display:flex;gap:4px;margin-top:8px;border-bottom:1px solid var(--line)}
+.tabs button{border:0;background:none;padding:8px 12px;cursor:pointer;color:var(--sub);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button.on{color:var(--ink);font-weight:700;border-color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:12px}
+.card h2{font-size:14px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.card h2 .cnt{font-weight:400;color:var(--sub);font-size:12px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:6px;padding:4px 10px;cursor:pointer}
+.btn:hover{border-color:#CBD5E1}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.btn.sm{padding:1px 8px;font-size:12px}
+.btn.ghost{border-color:transparent;color:var(--sub)}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.row>input[type=text],.row>textarea{flex:1;min-width:140px}
+input[type=text],input[type=time],input[type=date],input[type=number],input[type=password],select,textarea{border:1px solid var(--line);border-radius:6px;padding:5px 8px;background:#fff}
+textarea{width:100%;resize:vertical}
+ul.list{list-style:none;margin:8px 0 0;padding:0}
+ul.list li{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--line)}
+ul.list li:first-child{border-top:0}
+ul.list .t{flex:1}
+ul.list .meta{color:var(--sub);font-size:12px}
+.done .t{color:var(--sub);text-decoration:line-through}
+.chip{display:inline-block;font-size:11px;padding:0 6px;border-radius:4px;background:#EEF2F7;color:#334155;margin-right:4px;white-space:nowrap}
+.chip.c0{background:#FEF3C7;color:#92400E}.chip.c1{background:#DCFCE7;color:#166534}.chip.c2{background:#FFE4D6;color:#9A3412}
+.chip.late{background:#FEE2E2;color:var(--warn)}
+.time{font-variant-numeric:tabular-nums;color:var(--sub);min-width:42px}
+.empty{color:var(--sub);padding:6px 0}
+.hint{color:var(--sub);font-size:12px}
+.meet{border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:10px}
+.meet h3{margin:0;font-size:14px;display:flex;gap:8px;align-items:center}
+.meet label{display:block;font-size:12px;color:var(--sub);margin-top:8px}
+.room{font-size:12px;color:var(--ok)}
+pre.review{white-space:pre-wrap;margin:0}
+#reviewText{min-height:420px;font-family:inherit;line-height:1.7}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111827;color:#fff;padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+.toast.on{opacity:1}
+.hide{display:none!important}
+@media (max-width:600px){
+  html,body{font-size:15px}
+  input[type=text],input[type=time],input[type=date],input[type=number],input[type=password],select,textarea{font-size:16px}
+  .tabs button{padding:8px 9px}
+  .sync{width:100%;margin-left:0}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="top">
+    <h1>업무 기록</h1>
+    <div class="datebar">
+      <button class="btn sm" id="prevDay" title="전날">◀</button>
+      <input type="date" id="dateInp">
+      <button class="btn sm" id="nextDay" title="다음날">▶</button>
+      <button class="btn sm" id="todayBtn">오늘</button>
+    </div>
+    <span class="sync" id="sync">연결 전</span>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button data-tab="today" class="on">오늘</button>
+    <button data-tab="meet">회의록</button>
+    <button data-tab="review">데일리 리뷰</button>
+    <button data-tab="setup">설정</button>
+  </nav>
+</header>
+
+<!-- 오늘 -->
+<section id="tab-today">
+  <div class="card">
+    <h2>오늘 바뀐 것 <span class="cnt" id="chCnt"></span></h2>
+    <div class="hint">분배 제도, 그룹 구성, 프로모션, 단가처럼 성과 숫자를 읽을 때 알아야 하는 변화. 데일리 리뷰 1. 성과분석 맨 앞에 들어갑니다.</div>
+    <div class="row" style="margin-top:6px">
+      <input type="text" id="chText" placeholder="예: 뇌새김 영어 W/N/H 차등 분배 시작 (오후 추가 = 어제+오늘오전 일계약 x2)">
+      <button class="btn" id="chAdd">추가</button>
+    </div>
+    <ul class="list" id="chList"></ul>
+  </div>
+
+  <div class="card">
+    <h2>일정 <span class="cnt" id="evCnt"></span></h2>
+    <div class="row">
+      <input type="time" id="evStart">
+      <input type="text" id="evTitle" placeholder="일정 (예: 분배 회의)">
+      <input type="text" id="evPlace" placeholder="장소" style="max-width:120px">
+      <button class="btn" id="evAdd">추가</button>
+    </div>
+    <ul class="list" id="evList"></ul>
+  </div>
+
+  <div class="card">
+    <h2>할 일 <span class="cnt" id="tdCnt"></span></h2>
+    <div class="row">
+      <input type="text" id="tdText" placeholder="할 일">
+      <select id="tdCat"></select>
+      <input type="date" id="tdDue" title="마감일">
+      <button class="btn" id="tdAdd">추가</button>
+    </div>
+    <ul class="list" id="tdList"></ul>
+    <div class="hint" id="tdHint"></div>
+  </div>
+
+  <div class="card">
+    <h2>생각 메모 <span class="cnt" id="mmCnt"></span></h2>
+    <div class="row">
+      <textarea id="mmText" rows="2" placeholder="떠오른 생각, 해석, 제안 (Ctrl+Enter로 저장)"></textarea>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <label class="hint"><input type="checkbox" id="mmReview"> 데일리 리뷰에 넣기</label>
+      <select id="mmCat"></select>
+      <button class="btn" id="mmAdd" style="margin-left:auto">저장</button>
+    </div>
+    <ul class="list" id="mmList"></ul>
+  </div>
+</section>
+
+<!-- 회의록 -->
+<section id="tab-meet" class="hide">
+  <div class="card">
+    <h2>새 회의</h2>
+    <div class="row">
+      <input type="time" id="mtStart">
+      <input type="text" id="mtTitle" placeholder="회의 제목">
+    </div>
+    <div class="row" style="margin-top:6px">
+      <input type="text" id="mtPeople" placeholder="참석자 (쉼표로 구분)">
+      <select id="mtCat"></select>
+      <button class="btn pri" id="mtAdd">만들기</button>
+    </div>
+    <div class="room" id="mtRoom"></div>
+    <div class="hint">만들면 오늘 일정에도 같이 들어갑니다.</div>
+  </div>
+  <div id="mtList"></div>
+</section>
+
+<!-- 데일리 리뷰 -->
+<section id="tab-review" class="hide">
+  <div class="card">
+    <h2>데일리 리뷰 초안</h2>
+    <div class="hint" id="rvSubject"></div>
+    <div class="hint">받는 사람 executive@weaversmind.com, 참조 박하늘 최근수</div>
+    <div class="row" style="margin:8px 0">
+      <button class="btn" id="rvBuild">기록으로 초안 만들기</button>
+      <button class="btn" id="rvSave">저장</button>
+      <button class="btn" id="rvCopy">복사</button>
+      <button class="btn pri" id="rvSend" disabled title="다음 단계에서 연결">보내기 (준비 중)</button>
+    </div>
+    <textarea id="reviewText" placeholder="[기록으로 초안 만들기]를 누르면 오늘 기록으로 초안이 채워집니다."></textarea>
+    <div class="hint" id="rvState"></div>
+    <div class="hint">1. 성과분석의 마감 캡처와 분석은 내 PC 감시 프로그램이 채워 넣는 단계에서 붙습니다. 서명은 발송할 때 마감 메일과 같은 서명이 붙습니다.</div>
+  </div>
+</section>
+
+<!-- 설정 -->
+<section id="tab-setup" class="hide">
+  <div class="card">
+    <h2>GitHub 연결</h2>
+    <div class="hint">기록은 비공개 레포에 저장됩니다. 기기마다 처음 한 번만 넣으면 됩니다. 토큰은 이 브라우저에만 저장됩니다.</div>
+    <label class="hint">레포</label>
+    <input type="text" id="cfRepo" style="width:100%">
+    <label class="hint">토큰 (wm_worklog_data 레포만, Contents 읽기/쓰기 권한)</label>
+    <input type="password" id="cfToken" style="width:100%" placeholder="github_pat_...">
+    <label class="hint">이름</label>
+    <input type="text" id="cfName" style="width:100%">
+    <div class="row" style="margin-top:10px">
+      <button class="btn pri" id="cfSave">저장하고 연결 확인</button>
+      <button class="btn ghost" id="cfForget">이 기기에서 토큰 지우기</button>
+    </div>
+    <div class="hint" id="cfMsg"></div>
+  </div>
+</section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+// ───────── 설정 ─────────
+const CATS = ['성과분석', 'DB 분배', '리소스 개선', '일반'];
+const LS = { cfg: 'wl.cfg', cache: 'wl.cache.' };
+const cfg = Object.assign({ repo: 'wminfobin-byte/wm_worklog_data', token: '', name: '정보빈' }, JSON.parse(localStorage.getItem(LS.cfg) || '{}'));
+const saveCfg = () => localStorage.setItem(LS.cfg, JSON.stringify(cfg));
+
+// ───────── 날짜 ─────────
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const todayStr = () => ymd(new Date());
+const addDays = (s, n) => { const d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return ymd(d); };
+const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
+const md = s => { const d = new Date(s + 'T00:00:00'); return `${d.getMonth() + 1}/${d.getDate()}(${WEEK[d.getDay()]})`; };
+const nowHM = () => { const d = new Date(); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+let cur = todayStr();
+
+// ───────── 공통 ─────────
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+let toastT; const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1800); };
+const setSync = (m, err) => { const s = $('sync'); s.textContent = m; s.classList.toggle('err', !!err); };
+
+// ───────── GitHub 저장소 ─────────
+// 파일: todos.json(날짜와 상관없는 할 일), days/YYYY-MM-DD.json(일정, 메모, 회의, 리뷰)
+// 배열 항목마다 id와 u(고친 시각)를 두고, 충돌 나면 id별로 더 최근 것을 남긴다. 지운 항목은 del 표시로 남긴다.
+const b64e = s => { const b = new TextEncoder().encode(s); let r = ''; for (let i = 0; i < b.length; i += 0x8000) r += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(r); };
+const b64d = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, '')), c => c.charCodeAt(0)));
+const api = p => `https://api.github.com/repos/${cfg.repo}/contents/${p}`;
+const hdr = () => ({ Authorization: `Bearer ${cfg.token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' });
+
+async function ghGet(path) {
+  const r = await fetch(api(path) + `?ref=main&t=${Date.now()}`, { headers: hdr(), cache: 'no-store' });
+  if (r.status === 404) return { data: null, sha: null };
+  if (!r.ok) throw new Error(`읽기 실패 ${r.status}`);
+  const j = await r.json();
+  return { data: JSON.parse(b64d(j.content)), sha: j.sha };
+}
+async function ghPut(path, data, sha) {
+  const body = { message: `${path} ${new Date().toISOString()}`, content: b64e(JSON.stringify(data, null, 1)), branch: 'main' };
+  if (sha) body.sha = sha;
+  const r = await fetch(api(path), { method: 'PUT', headers: hdr(), body: JSON.stringify(body) });
+  if (r.status === 409 || r.status === 422) return { conflict: true };
+  if (!r.ok) throw new Error(`저장 실패 ${r.status}`);
+  return { sha: (await r.json()).content.sha };
+}
+function mergeArr(a = [], b = []) {
+  const m = new Map();
+  for (const x of [...a, ...b]) { const o = m.get(x.id); if (!o || (x.u || 0) > (o.u || 0)) m.set(x.id, x); }
+  return [...m.values()];
+}
+function mergeDoc(local, remote) {
+  if (!remote) return local;
+  const out = Object.assign({}, remote, local);
+  for (const k of Object.keys(out)) if (Array.isArray(local[k]) || Array.isArray(remote[k])) out[k] = mergeArr(remote[k], local[k]);
+  if (local.review || remote.review) out.review = ((local.review?.u || 0) >= (remote.review?.u || 0)) ? local.review : remote.review;
+  return out;
+}
+
+const docs = {};   // path → { data, sha, dirty }
+const blank = path => path === 'todos.json' ? { items: [] } : { date: path.slice(5, 15), changes: [], events: [], memos: [], meetings: [], review: null };
+function cacheGet(path) { try { return JSON.parse(localStorage.getItem(LS.cache + path)); } catch { return null; } }
+function cacheSet(path) { localStorage.setItem(LS.cache + path, JSON.stringify(docs[path])); }
+
+async function load(path) {
+  const c = cacheGet(path);
+  if (c && !docs[path]) docs[path] = c;
+  if (!docs[path]) docs[path] = { data: blank(path), sha: null, dirty: false };
+  if (!cfg.token) return docs[path].data;
+  try {
+    const { data, sha } = await ghGet(path);
+    const d = docs[path];
+    d.data = d.dirty ? mergeDoc(d.data, data) : (data || d.data);
+    d.sha = sha;
+    cacheSet(path);
+    setSync('저장됨');
+  } catch (e) { setSync('오프라인: 이 기기에만 저장 중', true); }
+  return docs[path].data;
+}
+
+const timers = {};
+function touch(path) {
+  const d = docs[path]; d.dirty = true; cacheSet(path);
+  setSync('저장 중…');
+  clearTimeout(timers[path]); timers[path] = setTimeout(() => flush(path), 700);
+}
+async function flush(path) {
+  const d = docs[path];
+  if (!cfg.token) { setSync('토큰 없음: 이 기기에만 저장', true); return; }
+  try {
+    for (let i = 0; i < 4; i++) {
+      const r = await ghPut(path, d.data, d.sha);
+      if (!r.conflict) { d.sha = r.sha; d.dirty = false; cacheSet(path); setSync('저장됨 ' + nowHM()); return; }
+      const remote = await ghGet(path);           // 다른 기기가 먼저 저장함 → 합치고 다시
+      d.data = mergeDoc(d.data, remote.data); d.sha = remote.sha;
+    }
+    throw new Error('충돌이 계속됨');
+  } catch (e) { setSync('저장 실패: ' + e.message + ' (이 기기에는 남아 있음)', true); }
+}
+const dayPath = s => `days/${s}.json`;
+const day = () => docs[dayPath(cur)].data;
+const todos = () => docs['todos.json'].data;
+const live = arr => (arr || []).filter(x => !x.del);
+
+// ───────── 탭 ─────────
+let tab = 'today';
+$('tabs').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  tab = b.dataset.tab;
+  for (const x of $('tabs').children) x.classList.toggle('on', x === b);
+  for (const t of ['today', 'meet', 'review', 'setup']) $('tab-' + t).classList.toggle('hide', t !== tab);
+  render();
+};
+
+// ───────── 렌더 ─────────
+const catOpts = sel => { sel.innerHTML = CATS.map(c => `<option>${c}</option>`).join(''); };
+[$('tdCat'), $('mmCat'), $('mtCat')].forEach(catOpts);
+$('tdCat').value = localStorage.getItem('wl.lastCat') || 'DB 분배';
+$('mtCat').value = 'DB 분배';
+$('mmCat').innerHTML = '<option value="">분류 없음</option>' + CATS.map(c => `<option>${c}</option>`).join('');
+const chip = c => c ? `<span class="chip c${CATS.indexOf(c)}">${esc(c)}</span>` : '';
+
+function render() {
+  $('dateInp').value = cur;
+  if (!docs[dayPath(cur)] || !docs['todos.json']) return;
+  if (tab === 'today') { renderChanges(); renderEvents(); renderTodos(); renderMemos(); }
+  if (tab === 'meet') renderMeetings();
+  if (tab === 'review') renderReview();
+  if (tab === 'setup') { $('cfRepo').value = cfg.repo; $('cfName').value = cfg.name; $('cfToken').value = cfg.token ? '••••••••' : ''; }
+}
+
+function renderChanges() {
+  const ch = live(day().changes);
+  $('chCnt').textContent = ch.length ? ch.length + '건' : '';
+  $('chList').innerHTML = ch.length ? ch.map(x => `<li><span class="t">${esc(x.text)}</span><button class="btn sm ghost" data-del-ch="${x.id}">삭제</button></li>`).join('') : '<li class="empty">기록된 변화가 없습니다.</li>';
+}
+function renderEvents() {
+  const ev = live(day().events).sort((a, b) => (a.start || '99').localeCompare(b.start || '99'));
+  $('evCnt').textContent = ev.length ? ev.length + '건' : '';
+  $('evList').innerHTML = ev.length ? ev.map(x => `<li><span class="time">${esc(x.start || '--:--')}</span>
+    <span class="t">${esc(x.title)}${x.place ? ` <span class="meta">@${esc(x.place)}</span>` : ''}${x.meetingId ? ' <span class="chip">회의록</span>' : ''}</span>
+    <button class="btn sm ghost" data-del-ev="${x.id}">삭제</button></li>`).join('') : '<li class="empty">일정이 없습니다.</li>';
+}
+function renderTodos() {
+  const all = live(todos().items);
+  const show = all.filter(x => !x.done || x.doneAt?.slice(0, 10) === cur)
+    .filter(x => x.done || !x.start || x.start <= cur)
+    .sort((a, b) => (a.done - b.done) || (a.due || '9').localeCompare(b.due || '9'));
+  const open = all.filter(x => !x.done).length;
+  $('tdCnt').textContent = `남은 일 ${open}건`;
+  $('tdList').innerHTML = show.length ? show.map(x => {
+    const late = !x.done && x.due && x.due < cur;
+    return `<li class="${x.done ? 'done' : ''}"><input type="checkbox" data-td="${x.id}" ${x.done ? 'checked' : ''}>
+    <span class="t">${chip(x.cat)}${esc(x.text)} ${x.due ? `<span class="chip ${late ? 'late' : ''}">~${md(x.due)}</span>` : ''}${x.from ? ` <span class="meta">${esc(x.from)}</span>` : ''}</span>
+    <button class="btn sm ghost" data-del-td="${x.id}">삭제</button></li>`;
+  }).join('') : '<li class="empty">할 일이 없습니다.</li>';
+  $('tdHint').textContent = cur !== todayStr() ? `${md(cur)} 기준: 그날 끝낸 일과 아직 남은 일을 보여 줍니다.` : '';
+}
+function renderMemos() {
+  const mm = live(day().memos).sort((a, b) => a.at.localeCompare(b.at));
+  $('mmCnt').textContent = mm.length ? mm.length + '개' : '';
+  $('mmList').innerHTML = mm.length ? mm.map(x => `<li><span class="time">${esc(x.at)}</span>
+    <span class="t">${chip(x.cat)}${esc(x.text).replace(/\n/g, '<br>')}${x.inReview ? ' <span class="chip c2">리뷰</span>' : ''}</span>
+    <button class="btn sm ghost" data-rv-mm="${x.id}">${x.inReview ? '리뷰 빼기' : '리뷰 넣기'}</button>
+    <button class="btn sm ghost" data-del-mm="${x.id}">삭제</button></li>`).join('') : '<li class="empty">메모가 없습니다.</li>';
+}
+function roomFor(n) { return n >= 7 ? '뇌새김실 추천 (7명 이상)' : n > 0 ? '워드실 또는 토스실 추천 (6명 이하)' : ''; }
+const peopleList = s => String(s || '').split(/[,，]/).map(x => x.trim()).filter(Boolean);
+function renderMeetings() {
+  const ms = live(day().meetings).sort((a, b) => (a.start || '').localeCompare(b.start || ''));
+  $('mtList').innerHTML = ms.length ? ms.map(m => {
+    const n = peopleList(m.people).length;
+    return `<div class="card meet" data-mt="${m.id}">
+    <h3><span class="time">${esc(m.start || '')}</span>${esc(m.title)} ${chip(m.cat)}<button class="btn sm ghost" data-del-mt="${m.id}" style="margin-left:auto">삭제</button></h3>
+    <div class="meta hint">참석 ${n}명: ${esc(m.people || '없음')} <span class="room">${roomFor(n)}</span></div>
+    <label>안건</label><textarea rows="2" data-f="agenda">${esc(m.agenda || '')}</textarea>
+    <label>회의 메모 (대충 적어도 됩니다)</label><textarea rows="5" data-f="notes">${esc(m.notes || '')}</textarea>
+    <label>결정 사항 (한 줄에 하나)</label><textarea rows="3" data-f="decisions">${esc((m.decisions || []).join('\n'))}</textarea>
+    <label>할 일 (한 줄에 하나, "담당: 내용"이면 담당자 표시)</label><textarea rows="3" data-f="actions">${esc((m.actions || []).join('\n'))}</textarea>
+    <div class="row" style="margin-top:8px"><button class="btn" data-mt-todo="${m.id}">할 일을 내 할 일로 보내기</button><span class="hint" data-mt-state></span></div>
+    </div>`;
+  }).join('') : '<div class="card empty">이 날 회의가 없습니다.</div>';
+}
+
+// ───────── 입력 ─────────
+const dp = () => dayPath(cur);
+$('chAdd').onclick = () => {
+  const text = $('chText').value.trim(); if (!text) return;
+  (day().changes ||= []).push({ id: uid(), u: Date.now(), text });
+  $('chText').value = ''; touch(dp()); render();
+};
+$('chText').onkeydown = e => { if (e.key === 'Enter') $('chAdd').click(); };
+$('evAdd').onclick = () => {
+  const title = $('evTitle').value.trim(); if (!title) return;
+  day().events.push({ id: uid(), u: Date.now(), start: $('evStart').value, title, place: $('evPlace').value.trim() });
+  $('evTitle').value = $('evPlace').value = ''; touch(dp()); render();
+};
+$('evTitle').onkeydown = e => { if (e.key === 'Enter') $('evAdd').click(); };
+$('tdAdd').onclick = () => {
+  const text = $('tdText').value.trim(); if (!text) return;
+  localStorage.setItem('wl.lastCat', $('tdCat').value);
+  todos().items.push({ id: uid(), u: Date.now(), text, cat: $('tdCat').value, due: $('tdDue').value, start: cur, done: false, created: cur });
+  $('tdText').value = ''; $('tdDue').value = ''; touch('todos.json'); render();
+};
+$('tdText').onkeydown = e => { if (e.key === 'Enter') $('tdAdd').click(); };
+$('mmAdd').onclick = () => {
+  const text = $('mmText').value.trim(); if (!text) return;
+  day().memos.push({ id: uid(), u: Date.now(), at: nowHM(), text, cat: $('mmCat').value, inReview: $('mmReview').checked });
+  $('mmText').value = ''; $('mmReview').checked = false; touch(dp()); render();
+};
+$('mmText').onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('mmAdd').click(); };
+$('mtPeople').oninput = () => { $('mtRoom').textContent = roomFor(peopleList($('mtPeople').value).length); };
+$('mtAdd').onclick = () => {
+  const title = $('mtTitle').value.trim(); if (!title) return;
+  const id = uid(), u = Date.now(), start = $('mtStart').value;
+  day().meetings.push({ id, u, start, title, people: $('mtPeople').value.trim(), cat: $('mtCat').value, agenda: '', notes: '', decisions: [], actions: [] });
+  day().events.push({ id: uid(), u, start, title, place: '', meetingId: id });
+  $('mtTitle').value = $('mtPeople').value = ''; $('mtRoom').textContent = '';
+  touch(dp()); render();
+};
+
+const findIn = (arr, id) => arr.find(x => x.id === id);
+document.addEventListener('click', e => {
+  const t = e.target, D = t.dataset || {};
+  if (D.delCh) { const x = findIn(day().changes, D.delCh); x.del = true; x.u = Date.now(); touch(dp()); render(); }
+  if (D.delEv) { const x = findIn(day().events, D.delEv); x.del = true; x.u = Date.now(); touch(dp()); render(); }
+  if (D.delTd) { const x = findIn(todos().items, D.delTd); x.del = true; x.u = Date.now(); touch('todos.json'); render(); }
+  if (D.delMm) { const x = findIn(day().memos, D.delMm); x.del = true; x.u = Date.now(); touch(dp()); render(); }
+  if (D.rvMm) { const x = findIn(day().memos, D.rvMm); x.inReview = !x.inReview; x.u = Date.now(); touch(dp()); render(); }
+  if (D.delMt && confirm('이 회의록을 지울까요?')) {
+    const m = findIn(day().meetings, D.delMt); m.del = true; m.u = Date.now();
+    for (const ev of day().events) if (ev.meetingId === m.id) { ev.del = true; ev.u = Date.now(); }
+    touch(dp()); render();
+  }
+  if (D.mtTodo) {
+    const m = findIn(day().meetings, D.mtTodo); let n = 0;
+    for (const a of m.actions || []) {
+      if (todos().items.some(x => !x.del && x.fromMeeting === m.id && x.text === a)) continue;
+      todos().items.push({ id: uid(), u: Date.now(), text: a, cat: m.cat, due: '', start: cur, done: false, created: cur, from: `회의: ${m.title}`, fromMeeting: m.id }); n++;
+    }
+    touch('todos.json'); toast(n ? `할 일 ${n}건을 보냈습니다` : '새로 보낼 할 일이 없습니다');
+  }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.td) { const x = findIn(todos().items, t.dataset.td); x.done = t.checked; x.doneAt = t.checked ? cur + 'T' + nowHM() : ''; x.u = Date.now(); touch('todos.json'); render(); }
+});
+document.addEventListener('input', e => {
+  const t = e.target, f = t.dataset.f; if (!f) return;
+  const m = findIn(day().meetings, t.closest('[data-mt]').dataset.mt);
+  m[f] = (f === 'decisions' || f === 'actions') ? t.value.split('\n').map(s => s.trim()).filter(Boolean) : t.value;
+  m.u = Date.now(); touch(dp());
+});
+
+// ───────── 데일리 리뷰 ─────────
+const subject = () => `[Daily review] ${cur.replace(/-/g, '_')}_세일즈마케팅실_${cfg.name}`;
+const LETTER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+function buildReview() {
+  const d = day(), all = live(todos().items);
+  const doneToday = all.filter(x => x.done && x.doneAt?.slice(0, 10) === cur);
+  const mts = live(d.meetings), memos = live(d.memos).filter(x => x.inReview);
+  const of = cat => ({ td: doneToday.filter(x => x.cat === cat), mt: mts.filter(x => x.cat === cat), mm: memos.filter(x => x.cat === cat) });
+  const block = (cat, startLetter = 0) => {
+    const { td, mt, mm } = of(cat); const out = []; let k = startLetter;
+    for (const m of mt) {
+      out.push(`${LETTER[k++]}. ${m.title}${m.people ? ` (참석: ${m.people})` : ''}`);
+      for (const s of m.decisions || []) out.push(`- ${s}`);
+      for (const s of m.actions || []) out.push(`- 후속: ${s}`);
+      out.push('');
+    }
+    for (const x of td) { out.push(`${LETTER[k++]}. ${x.text}`); out.push(''); }
+    for (const x of mm) out.push(`> ${x.text.replace(/\n/g, ' ')}`);
+    if (mm.length) out.push('');
+    return out;
+  };
+  const tomorrow = addDays(cur, 1);
+  const open = all.filter(x => !x.done).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
+  const loose = [...doneToday.filter(x => x.cat === '일반'), ...mts.filter(x => x.cat === '일반')];
+  const L = [
+    '안녕하세요', `세일즈마케팅실 ${cfg.name}입니다.`, '', '금일 업무 보고 드립니다.', '', '',
+    '1. 성과분석', '', ...(live(d.changes).length ? ['[오늘 바뀐 것]', ...live(d.changes).map(x => `- ${x.text}`), ''] : []), 'A. 마감 성과 리뷰', '(마감 성과 캡처와 분석이 들어갈 자리)', '', ...block('성과분석', 1), '',
+    '2. DB 분배', '', '1) DB 분배 계획 및 실행', ...block('DB 분배').map(s => s && !s.startsWith('>') && !s.startsWith('-') ? '   ' + s : s), '',
+    '3. 성과 정제', '', '1) 일일 마감성과 정제', '', '',
+    '4. AI 활용 리소스 개선', '', ...block('리소스 개선'), '',
+  ];
+  if (loose.length) { L.push('(분류 "일반"으로 남긴 일: 들어갈 칸을 골라 옮겨 주세요)'); for (const x of loose) L.push(`- ${x.text || x.title}`); L.push('', ''); }
+  L.push('5. 진행 예정', '');
+  for (const x of open) L.push(`- ${x.text}${x.due ? ` (~${md(x.due)})` : ''}`);
+  if (!open.length) L.push('- ');
+  L.push('', '', '이상입니다. 감사합니다.', `${cfg.name} 드림`);
+  return L.join('\n').replace(/\n{4,}/g, '\n\n\n');
+}
+function renderReview() {
+  $('rvSubject').textContent = '제목: ' + subject();
+  const r = day().review;
+  if (document.activeElement !== $('reviewText')) $('reviewText').value = r?.text || '';
+  $('rvState').textContent = r?.text ? `저장된 초안 (${new Date(r.u).toLocaleString('ko-KR')})` : '아직 초안이 없습니다.';
+}
+$('rvBuild').onclick = () => {
+  if ($('reviewText').value.trim() && !confirm('지금 초안을 기록으로 새로 만들까요? 직접 고친 내용은 사라집니다.')) return;
+  $('reviewText').value = buildReview(); saveReview();
+};
+function saveReview() { day().review = { text: $('reviewText').value, u: Date.now() }; touch(dp()); renderReview(); }
+$('rvSave').onclick = saveReview;
+let rvT; $('reviewText').oninput = () => { clearTimeout(rvT); rvT = setTimeout(saveReview, 1500); };
+$('rvCopy').onclick = async () => { await navigator.clipboard.writeText(subject() + '\n\n' + $('reviewText').value); toast('제목과 본문을 복사했습니다'); };
+
+// ───────── 설정 ─────────
+$('cfSave').onclick = async () => {
+  cfg.repo = $('cfRepo').value.trim() || cfg.repo;
+  cfg.name = $('cfName').value.trim() || cfg.name;
+  const tk = $('cfToken').value.trim(); if (tk && !tk.startsWith('•')) cfg.token = tk;
+  saveCfg();
+  try {
+    const r = await fetch(`https://api.github.com/repos/${cfg.repo}`, { headers: hdr() });
+    if (!r.ok) throw new Error(r.status === 404 ? '레포를 찾을 수 없거나 토큰 권한이 없습니다' : `응답 ${r.status}`);
+    const j = await r.json();
+    $('cfMsg').textContent = `연결됨: ${j.full_name} (${j.private ? '비공개' : '공개'})`;
+    await openDay(cur);
+  } catch (e) { $('cfMsg').textContent = '연결 실패: ' + e.message; }
+};
+$('cfForget').onclick = () => { if (!confirm('이 기기에서 토큰을 지울까요?')) return; cfg.token = ''; saveCfg(); render(); toast('토큰을 지웠습니다'); };
+
+// ───────── 날짜 이동 ─────────
+async function openDay(s) {
+  cur = s; render();
+  await Promise.all([load('todos.json'), load(dayPath(s))]);
+  render();
+}
+$('dateInp').onchange = e => e.target.value && openDay(e.target.value);
+$('prevDay').onclick = () => openDay(addDays(cur, -1));
+$('nextDay').onclick = () => openDay(addDays(cur, 1));
+$('todayBtn').onclick = () => openDay(todayStr());
+window.addEventListener('focus', () => { for (const p of [dayPath(cur), 'todos.json']) if (!docs[p]?.dirty) load(p).then(render); });
+window.addEventListener('beforeunload', e => { if (Object.values(docs).some(d => d.dirty)) { e.preventDefault(); e.returnValue = ''; } });
+
+if (!cfg.token) { setSync('설정에서 토큰을 넣어 주세요', true); }
+openDay(cur);
+</script>
+</body>
+</html>
