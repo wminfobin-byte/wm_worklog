@@ -9,19 +9,19 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root{
-  /* Apple 느낌 (2026-12-03): 회색 바탕 + 흰 카드, 시스템 파랑 강조, 얇은 구분선 */
-  --bg:#F5F5F7; --panel:#FFFFFF; --ink:#1D1D1F; --ink2:#3A3A3C; --sub:#86868B; --faint:#AEAEB2;
-  --line:#E5E5EA; --line2:#D2D2D7; --hover:#F2F2F7; --sel:rgba(0,0,0,.06);
-  --blue:#007AFF; --blue-d:#0062CC; --red:#E5372C; --acc:#FF9500; --warn:#E5372C; --ok:#34C759;
-  --c0:#FF9500; --c1:#007AFF; --c2:#34C759; --c3:#8E8E93;
-  --r:14px; --sh:0 1px 2px rgba(0,0,0,.04),0 2px 10px rgba(0,0,0,.04);
+  /* WM 문서 색 (2026-12-03 개편): 남색은 글과 선택, 주황은 '지금'과 마감 지난 일에만. --blue 이름은 남색으로 씀 */
+  --bg:#F5F6F8; --panel:#FFFFFF; --ink:#1A2233; --ink2:#344054; --sub:#6B7280; --faint:#A3A9B4;
+  --line:#E2E5EA; --line2:#CDD2DA; --hover:#F1F3F6; --sel:rgba(31,56,100,.07);
+  --blue:#1F3864; --blue-d:#162A4D; --red:#D23B2F; --acc:#E46C0A; --warn:#E46C0A; --ok:#2E8B57;
+  --c0:#E46C0A; --c1:#3B6FB6; --c2:#2E8B57; --c3:#8E95A1;
+  --r:12px; --sh:0 1px 2px rgba(16,24,40,.05);
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--ink);font:13px/1.5 -apple-system,BlinkMacSystemFont,'Pretendard Variable',Pretendard,'Apple SD Gothic Neo','맑은 고딕','Malgun Gothic',sans-serif;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased;font-feature-settings:'tnum' 1}
 button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 button{cursor:pointer}
-::selection{background:rgba(0,122,255,.2)}
+::selection{background:rgba(31,56,100,.2)}
 
 /* 레이아웃 */
 .app{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
@@ -52,7 +52,7 @@ main{padding:34px 44px 120px;max-width:1200px;width:100%}
 .btn.pri:hover{background:var(--blue-d)}
 .btn:disabled{opacity:.4;cursor:not-allowed}
 .btn.ghost{background:none;box-shadow:none;color:var(--blue)}
-.btn.ghost:hover{background:rgba(0,122,255,.08)}
+.btn.ghost:hover{background:rgba(31,56,100,.08)}
 input[type=date].dpick{height:32px;border:0;border-radius:8px;padding:0 10px;background:#fff;box-shadow:var(--sh)}
 
 /* 빠른 입력 */
@@ -74,11 +74,11 @@ input[type=date].dpick{height:32px;border:0;border-radius:8px;padding:0 10px;bac
 .stat{background:var(--panel);padding:14px 16px;border-radius:var(--r);box-shadow:var(--sh);display:flex;flex-direction:column-reverse;gap:2px}
 .stat b{display:block;font-size:26px;font-weight:700;letter-spacing:-.03em;line-height:1.15}
 .stat span{color:var(--sub);font-size:12.5px;font-weight:500}
-.stat b.warn{color:var(--red)}
+.stat b.warn{color:var(--acc)}
 
 /* 섹션: 흰 카드 묶음 */
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
-.sec{margin-bottom:18px;background:var(--panel);border-radius:var(--r);box-shadow:var(--sh);padding:14px 16px 10px}
+.sec{margin-bottom:18px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:14px 16px 10px}
 .sec-h{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}
 .sec-h h2{margin:0;font-size:15px;font-weight:650;color:var(--ink);letter-spacing:-.02em}
 .sec-h .n{color:var(--sub);font-size:12.5px}
@@ -93,12 +93,12 @@ input[type=date].dpick{height:32px;border:0;border-radius:8px;padding:0 10px;bac
 .item .tools{opacity:0;display:flex;gap:2px;transition:opacity .15s}
 .item:hover .tools{opacity:1}
 .x{border:0;background:none;color:var(--faint);padding:2px 7px;border-radius:6px;font-size:12px}
-.x:hover{color:var(--blue);background:rgba(0,122,255,.08)}
+.x:hover{color:var(--blue);background:rgba(31,56,100,.08)}
 .t-time{width:46px;flex-shrink:0;color:var(--blue);font-size:12.5px;font-weight:600;padding-top:1px}
 .cat{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--sub);margin-right:8px;white-space:nowrap}
 .cat i{width:7px;height:7px;border-radius:50%;display:inline-block}
 .due{font-size:11.5px;color:var(--sub);white-space:nowrap;margin-right:8px}
-.due.late{color:var(--red);font-weight:600}
+.due.late{color:var(--acc);font-weight:600}
 /* 체크: 미리 알림 앱처럼 동그라미 */
 .ck{appearance:none;width:19px;height:19px;border:1.5px solid #C7C7CC;border-radius:50%;margin:0;flex-shrink:0;cursor:pointer;display:grid;place-items:center;background:#fff;transition:.12s}
 .ck:hover{border-color:var(--blue)}
@@ -109,9 +109,41 @@ input[type=date].dpick{height:32px;border:0;border-radius:8px;padding:0 10px;bac
 .change{padding:10px 14px;background:var(--panel);border-radius:12px;box-shadow:var(--sh);margin-bottom:8px;display:flex;gap:10px;align-items:flex-start;position:relative;overflow:hidden}
 .change::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--acc)}
 .change .body{flex:1}
-.role{display:inline-block;font-size:11px;line-height:18px;padding:0 7px;border-radius:9px;color:var(--blue);background:rgba(0,122,255,.1);margin-left:6px;vertical-align:1px;font-weight:600}
-.role.pending{color:#C76A00;background:rgba(255,149,0,.14)}
+.role{display:inline-block;font-size:11px;line-height:18px;padding:0 7px;border-radius:9px;color:var(--blue);background:rgba(31,56,100,.1);margin-left:6px;vertical-align:1px;font-weight:600}
+.role.pending{color:#B4530A;background:rgba(228,108,10,.14)}
 .tag-rv{font-size:11px;color:var(--acc);font-weight:600;margin-left:6px;white-space:nowrap}
+
+/* 오늘 (2026-12-03 개편): 제목 아래 요약 한 줄 + 종이 한 장(하루 흐름 | 할 일, 메모) */
+.hsum{margin-top:10px;font-size:13.5px;color:var(--ink2)}
+.hsum b{font-weight:650;color:var(--ink)}
+.hsum b.late{color:var(--acc)}
+.sheet{margin-top:16px;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh)}
+.sh-day{padding:18px 22px 20px;border-right:1px solid var(--line)}
+.sh-side{padding:18px 22px 14px;min-width:0}
+.sh-part+.sh-part{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.sheet .sec-h h2{font-size:14.5px}
+/* 하루 흐름: 세로 막대 하나에 시각순. 내 일정은 꽉 찬 점, 매일 도는 자동 작업은 점선 고리, 지나간 일은 흐리게 */
+.tl{position:relative;padding:4px 0}
+.tl::before{content:'';position:absolute;left:60px;top:14px;bottom:14px;width:2px;background:var(--line)}
+.tl-i,.tl-now{position:relative;display:grid;grid-template-columns:48px 26px minmax(0,1fr) auto;align-items:start}
+.tl-i{padding:9px 0}
+.tl-t{font-size:13px;font-weight:650;color:var(--blue);text-align:right;padding-top:1px;font-variant-numeric:tabular-nums}
+.tl-dot{justify-self:center;width:10px;height:10px;border-radius:50%;background:var(--blue);margin-top:5px;position:relative;z-index:1;box-shadow:0 0 0 3px var(--panel)}
+.tl-i .body{padding-left:6px}
+.tl-i .txt{font-size:14px;font-weight:550;color:var(--ink)}
+.tl-i .meta{color:var(--sub);font-size:12px;margin-top:2px}
+.tl-i .tools{opacity:0;display:flex;gap:2px;transition:opacity .15s}
+.tl-i:hover .tools,.tl-i:focus-within .tools{opacity:1}
+.tl-i.auto .tl-dot{width:12px;height:12px;margin-top:4px;background:var(--panel);border:2px dashed var(--faint)}
+.tl-i.auto .tl-t,.tl-i.auto .txt{color:var(--sub);font-weight:500}
+.tl-i.past .tl-t,.tl-i.past .txt{color:var(--faint)}
+.tl-i.past .tl-dot{background:var(--line2)}
+.tl-i.auto.past .tl-dot{background:var(--panel);border-color:var(--line2)}
+.tl-now{align-items:center;padding:6px 0}
+.tl-now .tl-t{color:var(--acc);padding:0}
+.tl-now .tl-dot{width:12px;height:12px;margin:0;background:var(--acc);box-shadow:0 0 0 3px var(--panel),0 0 0 5px rgba(228,108,10,.2)}
+.tl-now::after{content:'';position:absolute;left:74px;right:0;top:50%;border-top:1.5px solid var(--acc)}
+.tl-now .lbl{position:relative;z-index:1;justify-self:start;padding:0 8px 0 6px;background:var(--panel);color:var(--acc);font-weight:650;font-size:12.5px}
 
 /* 캘린더: Apple 캘린더 월 보기 */
 .cal-bar{display:flex;align-items:center;gap:12px;margin-bottom:14px}
@@ -123,19 +155,19 @@ input[type=date].dpick{height:32px;border:0;border-radius:8px;padding:0 10px;bac
 .cal .d:hover{background:#FAFAFC}
 .cal .d.out{background:#FAFAFB}.cal .d.out .num{opacity:.4}
 .cal .num{font-size:12.5px;font-weight:600;color:var(--ink);display:flex;align-items:center;gap:6px;flex-direction:row-reverse;justify-content:flex-start}
-.cal .d.today .num b{background:var(--red);color:#fff;border-radius:50%;width:24px;height:24px;display:inline-grid;place-items:center;margin:-3px -4px -3px 0}
+.cal .d.today .num b{background:var(--blue);color:#fff;border-radius:50%;width:24px;height:24px;display:inline-grid;place-items:center;margin:-3px -4px -3px 0}
 .cal .d.sel{box-shadow:inset 0 0 0 2px var(--blue)}
 .cal .hol{font-size:11px;font-weight:500;color:var(--red);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-right:auto}
 .cal .ch{width:6px;height:6px;border-radius:50%;background:var(--acc)}
 .cal .e{font-size:11.5px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:1px 6px;border-radius:5px;background:rgba(142,142,147,.12);color:var(--ink)}
-.cal .e.room{background:rgba(0,122,255,.12);color:#0057B8}
-.cal .e.pending{background:rgba(255,149,0,.16);color:#A35400}
-.cal .e.due{background:none;color:var(--red);padding-left:0}
+.cal .e.room{background:rgba(31,56,100,.12);color:#1F3864}
+.cal .e.pending{background:rgba(228,108,10,.16);color:#B4530A}
+.cal .e.due{background:none;color:var(--acc);padding-left:0}
 .cal .e .tm{opacity:.7;margin-right:4px}
 .cal .more{font-size:11px;color:var(--sub);padding-left:6px}
 .cal-legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--sub)}
 .cal-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-.lg-room{background:rgba(0,122,255,.25)}.lg-ev{background:rgba(142,142,147,.25)}.lg-due{background:rgba(229,55,44,.3)}.lg-ch{background:var(--acc);border-radius:50%!important;width:7px!important;height:7px!important}
+.lg-room{background:rgba(31,56,100,.25)}.lg-ev{background:rgba(142,142,147,.25)}.lg-due{background:rgba(229,55,44,.3)}.lg-ch{background:var(--acc);border-radius:50%!important;width:7px!important;height:7px!important}
 
 /* 회의록 */
 .meet{background:var(--panel);border-radius:var(--r);box-shadow:var(--sh);padding:18px 20px;margin-bottom:14px}
@@ -146,7 +178,7 @@ input[type=date].dpick{height:32px;border:0;border-radius:8px;padding:0 10px;bac
 .fld{margin-top:12px}
 .fld label{display:block;font-size:12px;color:var(--sub);font-weight:600;margin-bottom:5px}
 .area{width:100%;border:0;border-radius:10px;padding:10px 12px;background:var(--hover);resize:vertical;line-height:1.6;outline:0}
-.area:focus,.inp:focus{box-shadow:0 0 0 3px rgba(0,122,255,.25);background:#fff}
+.area:focus,.inp:focus{box-shadow:0 0 0 3px rgba(31,56,100,.25);background:#fff}
 .inp{height:34px;border:0;border-radius:9px;padding:0 11px;background:var(--hover);outline:0;min-width:0}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .newmeet{display:grid;grid-template-columns:96px 1fr 1fr 130px auto;gap:8px;align-items:center;background:var(--panel);box-shadow:var(--sh);border-radius:var(--r);padding:10px;margin-bottom:18px}
@@ -186,7 +218,7 @@ aside{overflow-y:auto}
 .nav.on .cnt{color:rgba(255,255,255,.85)}
 .nav.sp{padding:6px 12px;font-size:13px}
 .nav.sp i{width:9px;height:9px;border-radius:50%;flex-shrink:0}
-.nav.sp.on{background:rgba(0,122,255,.1);color:var(--ink)}.nav.sp.on .cnt{color:var(--sub)}
+.nav.sp.on{background:rgba(31,56,100,.1);color:var(--ink)}.nav.sp.on .cnt{color:var(--sub)}
 .nav.sp .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .side-empty{font-size:12px;color:var(--faint);padding:4px 12px}
 .side-foot .nav{margin:0 -12px 6px;width:calc(100% + 24px)}
@@ -203,32 +235,37 @@ aside{overflow-y:auto}
 .te-row label{display:flex;align-items:center;gap:6px}
 .te-row .inp{height:30px;background:#fff;font-size:12.5px}
 
-/* 주간 */
-.week{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) repeat(2,minmax(0,.72fr));gap:10px;align-items:stretch}
-.wk-col{background:var(--panel);border-radius:var(--r);box-shadow:var(--sh);padding:10px 10px 12px;min-height:260px;display:flex;flex-direction:column;gap:5px;min-width:0}
-.wk-col.wkend{background:#FBFBFD}
-.wk-col.today{box-shadow:0 0 0 2px var(--blue),var(--sh)}
-.wk-h{display:flex;align-items:baseline;gap:6px;cursor:pointer;padding:2px 2px 8px;border-bottom:1px solid var(--line);margin-bottom:4px}
-.wk-h .wd{font-size:12px;font-weight:600;color:var(--sub)}.wk-h .wd.red{color:var(--red)}.wk-h .wd.blue{color:var(--blue)}
-.wk-h b{font-size:20px;font-weight:700;letter-spacing:-.03em}
-.wk-col.today .wk-h b{color:var(--red)}
+/* 주간 (2026-12-03 개편): 종이 한 장을 요일 칸으로 나눔. 일정은 남색 세로줄, 응답 필요는 주황, 지난 건 흐리게, 오늘 칸엔 '지금' 선 */
+.week{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) repeat(2,minmax(0,.72fr));align-items:stretch;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden;margin-top:16px}
+.wk-col{padding:12px 12px 16px;min-height:300px;display:flex;flex-direction:column;gap:4px;min-width:0;border-left:1px solid var(--line)}
+.wk-col:first-child{border-left:0}
+.wk-col.wkend{background:#FAFBFC}
+.wk-col.today{background:#F7F9FC;box-shadow:inset 0 3px 0 var(--blue)}
+.wk-col.pastday .wk-h b{color:var(--faint)}
+.wk-h{display:flex;align-items:baseline;gap:6px;cursor:pointer;padding:2px 0 10px;margin-bottom:2px}
+.wk-h .wd{font-size:12px;font-weight:600;color:var(--sub)}.wk-h .wd.red{color:var(--red)}.wk-h .wd.blue{color:var(--c1)}
+.wk-h b{font-size:22px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.wk-col.today .wk-h b{color:var(--blue)}
 .wk-h .hol{font-size:11px;color:var(--red);margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wk-h:hover b{color:var(--blue)}
-.wk-ev{display:flex;flex-direction:column;padding:5px 8px;border-radius:8px;background:rgba(142,142,147,.1);font-size:12px;line-height:1.35}
-.wk-ev.room{background:rgba(0,122,255,.1)}.wk-ev.pending{background:rgba(255,149,0,.14)}
-.wk-ev .tm{font-size:11px;color:var(--sub);font-weight:600}
-.wk-ev .tt{font-weight:500;overflow-wrap:anywhere}
+.wk-h:hover b{color:var(--blue);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+.wk-ev{display:flex;flex-direction:column;padding:3px 0 3px 9px;border-left:2px solid var(--blue);font-size:12px;line-height:1.35;margin:3px 0}
+.wk-ev.pending{border-left-color:var(--acc)}.wk-ev.pending .tm{color:var(--acc)}
+.wk-ev .tm{font-size:11.5px;color:var(--blue);font-weight:650;font-variant-numeric:tabular-nums}
+.wk-ev .tt{font-weight:550;overflow-wrap:anywhere}
 .wk-ev .pl{font-size:11px;color:var(--sub)}
-.wk-l{font-size:11px;font-weight:600;color:var(--sub);margin-top:6px}
+.wk-ev.past{border-left-color:var(--line2)}.wk-ev.past .tm,.wk-ev.past .tt{color:var(--faint)}
+.wk-now{display:flex;align-items:center;gap:6px;color:var(--acc);font-size:11px;font-weight:650;margin:2px 0;font-variant-numeric:tabular-nums}
+.wk-now::after{content:'';flex:1;border-top:1.5px solid var(--acc)}
+.wk-l{font-size:11px;font-weight:600;color:var(--sub);margin-top:8px}
 .wk-td{display:flex;gap:7px;align-items:flex-start;font-size:12px;line-height:1.4;cursor:pointer;padding:2px 0}
 .wk-td span{overflow-wrap:anywhere}
 .wk-td i{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:5px;vertical-align:1px}
-.wk-td.late span{color:var(--red)}
+.wk-td.late span{color:var(--acc)}
 .wk-td.done span{color:var(--sub);text-decoration:line-through;text-decoration-color:var(--faint)}
 .ck.sm{width:15px;height:15px;margin-top:1px}
 .ck.sm:checked::after{width:6px;height:3px}
-.wk-ch{font-size:11px;color:#A35400;background:rgba(255,149,0,.14);border-radius:6px;padding:2px 7px;align-self:flex-start;font-weight:600}
-.wk-empty{color:var(--faint);font-size:12px;padding:4px 2px}
+.wk-ch{font-size:11px;color:#B4530A;background:rgba(228,108,10,.1);border-radius:6px;padding:2px 7px;align-self:flex-start;font-weight:600}
+.wk-empty{color:var(--faint);font-size:12px;padding:4px 0}
 .wk-pj{display:grid;grid-template-columns:12px 180px 1fr auto;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:12.5px;cursor:pointer}
 .wk-pj:first-child{border-top:0}
 .wk-pj i{width:9px;height:9px;border-radius:50%}
@@ -245,7 +282,7 @@ aside{overflow-y:auto}
 .pj-g{font-size:11px;font-weight:600;color:var(--sub);padding:12px 6px 4px}
 .pj-row{display:flex;gap:10px;align-items:flex-start;padding:9px 8px;border-radius:10px;cursor:pointer}
 .pj-row:hover{background:var(--hover)}
-.pj-row.on{background:rgba(0,122,255,.08)}
+.pj-row.on{background:rgba(31,56,100,.08)}
 .pj-row i{width:10px;height:10px;border-radius:50%;margin-top:4px;flex-shrink:0}
 .pj-b{flex:1;min-width:0}
 .pj-n{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -256,7 +293,7 @@ aside{overflow-y:auto}
 .pj-head h2{margin:0;font-size:26px;font-weight:700;letter-spacing:-.03em}
 .pj-dot{width:14px;height:14px;border-radius:50%;flex-shrink:0}
 .pj-title{flex:1;min-width:0;border:0;background:none;font-size:26px;font-weight:700;letter-spacing:-.03em;outline:0;padding:2px 0;border-radius:6px}
-.pj-title:focus{box-shadow:0 0 0 3px rgba(0,122,255,.2);background:#fff}
+.pj-title:focus{box-shadow:0 0 0 3px rgba(31,56,100,.2);background:#fff}
 .pj-acts{display:flex;gap:6px}
 .pj-colors{display:flex;gap:7px;margin:0 0 16px 26px}
 .sw{width:16px;height:16px;border-radius:50%;border:0;padding:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
@@ -264,7 +301,7 @@ aside{overflow-y:auto}
 .pj-kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}
 .pj-kpi div{background:var(--panel);border-radius:var(--r);box-shadow:var(--sh);padding:12px 14px}
 .pj-kpi b{display:block;font-size:24px;font-weight:700;letter-spacing:-.03em}
-.pj-kpi b.warn{color:var(--red)}
+.pj-kpi b.warn{color:var(--acc)}
 .pj-kpi span{font-size:12px;color:var(--sub);font-weight:500}
 .pj-memo{margin-bottom:12px;background:var(--panel);box-shadow:var(--sh)}
 .pj-add{flex-direction:row;align-items:center;gap:8px;margin-bottom:14px}
@@ -276,9 +313,9 @@ aside{overflow-y:auto}
 .hide{display:none!important}
 .bottom{display:none}
 
-@media (max-width:1100px){.week{grid-template-columns:repeat(4,minmax(0,1fr))}.wk-col.wkend{background:var(--panel)}}
+@media (max-width:1100px){.week{grid-template-columns:repeat(4,minmax(0,1fr))}.wk-col.wkend{background:var(--panel)}.wk-col:nth-child(n+5){border-top:1px solid var(--line)}.wk-col:nth-child(5){border-left:0}}
 @media (max-width:1000px){.proj{grid-template-columns:1fr}.proj-side{position:static}.pj-kpi{grid-template-columns:repeat(2,1fr)}.wk-pj{grid-template-columns:12px 1fr;}.wk-pj .bar,.wk-pj .nums{grid-column:2}}
-@media (max-width:1000px){.grid{grid-template-columns:1fr;gap:0}.rv-split{grid-template-columns:1fr}.preview{min-height:0}}
+@media (max-width:1000px){.grid{grid-template-columns:1fr;gap:0}.rv-split{grid-template-columns:1fr}.preview{min-height:0}.sheet{grid-template-columns:1fr}.sh-day{border-right:0;border-bottom:1px solid var(--line)}}
 @media (max-width:760px){
   .cal .d{min-height:64px;padding:4px}.cal .e{font-size:10px;padding:0 3px}.cal .e .tm{display:none}.cal .dow{padding:6px 4px;text-align:center}.cal .hol{display:none}
   body{font-size:14.5px}
@@ -297,7 +334,7 @@ aside{overflow-y:auto}
   .two{grid-template-columns:1fr}
   .bottom{display:flex;position:fixed;left:0;right:0;bottom:0;background:rgba(249,249,249,.86);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-top:1px solid rgba(0,0,0,.08);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:20}
   .bottom button{flex:1;border:0;background:none;padding:8px 0;color:var(--sub);font-size:11.5px;font-weight:500;white-space:nowrap}
-  .week{grid-template-columns:1fr}.wk-col{min-height:0}
+  .week{grid-template-columns:1fr}.wk-col{min-height:0;border-left:0;border-top:1px solid var(--line)}.wk-col:first-child{border-top:0}
   .pj-title,.pj-head h2{font-size:22px}
   .bottom button.on{color:var(--blue);font-weight:650}
 }
@@ -330,6 +367,7 @@ aside{overflow-y:auto}
     <div>
       <h1 id="hDate"></h1>
       <div class="sub" id="hSub"></div>
+      <div class="hsum" id="tdSum"></div>
     </div>
     <div class="dnav" id="hNav">
       <button class="ibtn" id="prevDay" title="전날 (←)">‹</button>
@@ -354,33 +392,25 @@ aside{overflow-y:auto}
       <div class="cap-opts" id="capOpts"></div>
     </div>
 
-    <div class="stats">
-      <div class="stat"><b id="stOpen">0</b><span>남은 할 일</span></div>
-      <div class="stat"><b id="stLate">0</b><span>마감 지남</span></div>
-      <div class="stat"><b id="stEv">0</b><span>일정</span></div>
-      <div class="stat"><b id="stDone">0</b><span>오늘 끝낸 일</span></div>
-    </div>
-
     <div id="chWrap" class="sec hide">
       <div class="sec-h"><h2>오늘 바뀐 것</h2><span class="n">성과분석 맨 앞에 들어감</span></div>
       <div id="chList"></div>
     </div>
 
-    <div class="grid">
-      <div>
-        <div class="sec">
-          <div class="sec-h"><h2>일정</h2><span class="n" id="evN"></span></div>
-          <div id="evList"></div>
-        </div>
-        <div class="sec">
-          <div class="sec-h"><h2>생각 메모</h2><span class="n" id="mmN"></span></div>
-          <div id="mmList"></div>
-        </div>
+    <!-- 종이 한 장: 왼쪽 하루 흐름, 오른쪽 할 일과 메모 -->
+    <div class="sheet">
+      <div class="sh-day">
+        <div class="sec-h"><h2>하루 흐름</h2><span class="n" id="evN"></span></div>
+        <div id="evList" class="tl"></div>
       </div>
-      <div>
-        <div class="sec">
+      <div class="sh-side">
+        <div class="sh-part">
           <div class="sec-h"><h2>할 일</h2><span class="n" id="tdN"></span></div>
           <div id="tdList"></div>
+        </div>
+        <div class="sh-part">
+          <div class="sec-h"><h2>생각 메모</h2><span class="n" id="mmN"></span></div>
+          <div id="mmList"></div>
         </div>
       </div>
     </div>
@@ -388,7 +418,7 @@ aside{overflow-y:auto}
 
   <!-- 주간 -->
   <section id="tab-week" class="hide">
-    <div class="stats" id="wkStats"></div>
+
     <div class="week" id="wkGrid"></div>
     <div class="sec" style="margin-top:18px">
       <div class="sec-h"><h2>이번 주 프로젝트 진척</h2><span class="n" id="wkLoad"></span></div>
@@ -671,6 +701,7 @@ function renderHead() {
 }
 function render() {
   renderHead();
+  $('tdSum').classList.toggle('hide', tab !== 'today' && tab !== 'week');
   if (!docs[dp()] || !docs['todos.json']) return;
   renderSideProj();
   if (tab === 'today') { renderStats(); renderChanges(); renderEvents(); renderTodos(); renderMemos(); }
@@ -681,31 +712,59 @@ function render() {
   if (tab === 'review') { renderReview(); if (outbox?.date !== cur) pollOutbox(); }
   if (tab === 'setup') { $('cfRepo').value = cfg.repo; $('cfName').value = cfg.name; $('cfToken').value = cfg.token ? '••••••••••••' : ''; }
 }
+// 숫자 칸 대신 제목 아래 한 줄 (2026-12-03 개편)
 function renderStats() {
   const all = live(todos().items), open = all.filter(x => !x.done && (!x.start || x.start <= cur));
-  $('stOpen').textContent = open.length;
   const late = open.filter(x => x.due && x.due < cur).length;
-  $('stLate').textContent = late; $('stLate').classList.toggle('warn', late > 0);
-  $('stEv').textContent = live(day().events).length;
-  $('stDone').textContent = all.filter(x => x.done && x.doneAt?.slice(0, 10) === cur).length;
+  const ev = live(day().events).length, done = all.filter(x => x.done && x.doneAt?.slice(0, 10) === cur).length;
+  $('tdSum').innerHTML = [open.length ? `할 일 <b>${open.length}</b>건` : '할 일 없음',
+    late ? `<b class="late">마감 지난 일 ${late}건</b>` : '',
+    ev ? `일정 <b>${ev}</b>개` : '일정 없음',
+    done ? `오늘 끝낸 일 <b>${done}</b>건` : ''].filter(Boolean).join(', ');
 }
+// 매일 정해진 자동 작업 (점선으로 구분). 데일리 리뷰는 영업일 19시, 재콜은 다음 날이 영업일이면 20:30
+function bizDay(s) { const w = new Date(s + 'T00:00:00').getDay(); return w > 0 && w < 6 && !holiday(s); }
+function autoMarks(s) {
+  const a = [];
+  if (bizDay(s)) a.push({ start: '19:00', title: '데일리 리뷰 발송', meta: '앱에서 보내기를 눌러야 나감' });
+  if (bizDay(addDays(s, 1))) a.push({ start: '20:30', title: '톡이즈 재콜 분배', meta: `${md(addDays(s, 1))}분, 자동` });
+  return a;
+}
+function renderEvents() {
+  const ev = live(day().events).sort((a, b) => (a.start || '99').localeCompare(b.start || '99'));
+  $('evN').textContent = ev.length ? `일정 ${ev.length}개` : '';
+  const ROLE = { host: ['주최', ''], guest: ['참석', ''], pending: ['응답 필요', 'pending'] };
+  const isToday = cur === todayStr(), now = nowHM();
+  const timed = [...ev.filter(x => !x.allDay && x.start).map(x => ({ x, t: x.start })), ...autoMarks(cur).map(a => ({ a, t: a.start }))]
+    .sort((p, q) => p.t.localeCompare(q.t) || (p.a ? 1 : -1));
+  const untimed = ev.filter(x => x.allDay || !x.start);
+  const row = ({ x, a, t }) => {
+    const past = isToday && (x?.end || t) < now ? ' past' : '';
+    if (a) return `<div class="tl-i auto${past}"><span class="tl-t">${t}</span><span class="tl-dot"></span>
+      <div class="body"><div class="txt">${esc(a.title)}</div><div class="meta">${esc(a.meta)}</div></div></div>`;
+    const rm = x.source === 'room' ? x.room || {} : null;
+    const role = rm ? ROLE[rm.role] || ROLE.guest : null;
+    const meta = [x.end ? `${esc(x.end)}까지` : '', x.place ? esc(x.place) : '', rm && rm.role !== 'host' && rm.organizer ? `주최 ${esc(rm.organizer)}` : '', x.meetingId ? '회의록 있음' : ''].filter(Boolean).join(', ');
+    return `<div class="tl-i${past}"><span class="tl-t">${esc(t || (x.allDay ? '종일' : '미정'))}</span><span class="tl-dot"></span>
+    <div class="body"><div class="txt">${esc(x.title)}${role ? ` <span class="role ${role[1]}">${role[0]}</span>` : ''}</div>${meta ? `<div class="meta">${meta}</div>` : ''}</div>
+    <div class="tools">${!x.meetingId ? `<button class="x" data-mk-mt="${x.id}">회의록 만들기</button>` : ''}${rm ? '' : `<button class="x" data-del-ev="${x.id}">삭제</button>`}</div></div>`;
+  };
+  let h = untimed.map(x => row({ x, t: '' })).join('');
+  let nowDone = !isToday;
+  for (const p of timed) {
+    if (!nowDone && p.t > now) { h += nowLine(now); nowDone = true; }
+    h += row(p);
+  }
+  if (!nowDone) h += nowLine(now);
+  $('evList').innerHTML = h || empty('일정이 없습니다');
+}
+const nowLine = t => `<div class="tl-now"><span class="tl-t">${t}</span><span class="tl-dot"></span><span class="lbl">지금</span></div>`;
+// 오늘 화면이면 1분마다 '지금' 선을 옮긴다
+setInterval(() => { if (tab === 'today' && docs[dp()] && cur === todayStr()) renderEvents(); if (tab === 'week' && docs['todos.json'] && !document.querySelector('.week :focus')) renderWeekGrid(); }, 60000);
 function renderChanges() {
   const ch = live(day().changes);
   $('chWrap').classList.toggle('hide', !ch.length);
   $('chList').innerHTML = ch.map(x => `<div class="change"><div class="body">${esc(x.text)}</div><button class="x" data-del-ch="${x.id}">삭제</button></div>`).join('');
-}
-function renderEvents() {
-  const ev = live(day().events).sort((a, b) => (a.start || '99').localeCompare(b.start || '99'));
-  $('evN').textContent = ev.length || '';
-  const ROLE = { host: ['주최', ''], guest: ['참석', ''], pending: ['응답 필요', 'pending'] };
-  $('evList').innerHTML = ev.length ? ev.map(x => {
-    const rm = x.source === 'room' ? x.room || {} : null;
-    const role = rm ? ROLE[rm.role] || ROLE.guest : null;
-    const meta = [x.place ? esc(x.place) : '', rm && rm.role !== 'host' && rm.organizer ? `주최 ${esc(rm.organizer)}` : '', x.meetingId ? '회의록 있음' : ''].filter(Boolean).join(', ');
-    return `<div class="item"><span class="t-time">${esc(x.allDay ? '종일' : (x.start || '미정'))}${x.end ? `<br><span style="color:var(--faint)">${esc(x.end)}</span>` : ''}</span>
-    <div class="body"><div class="txt">${esc(x.title)}${role ? ` <span class="role ${role[1]}">${role[0]}</span>` : ''}</div>${meta ? `<div class="meta">${meta}</div>` : ''}</div>
-    <div class="tools">${!x.meetingId ? `<button class="x" data-mk-mt="${x.id}">회의록 만들기</button>` : ''}${rm ? '' : `<button class="x" data-del-ev="${x.id}">삭제</button>`}</div></div>`;
-  }).join('') : empty('일정이 없습니다');
 }
 // 하루짜리 할 일(시작일 = 마감일)은 그날만 보이고 날짜 앞에 ~를 붙이지 않는다
 const oneDay = x => !!x.due && (!x.start || x.start === x.due);
@@ -868,9 +927,16 @@ function renderWeekGrid() {
     const due = all.filter(x => !x.done && x.due === s), done = all.filter(x => x.done && x.doneAt?.slice(0, 10) === s);
     const ch = live(doc?.changes);
     nEv += ev.length; nDue += due.length; nDone += done.length;
-    const evH = ev.map(x => `<div class="wk-ev ${x.source === 'room' ? (x.room?.role === 'pending' ? 'pending' : 'room') : ''}"><span class="tm">${esc(x.allDay ? '종일' : (x.start || '미정'))}</span><span class="tt">${esc(x.title)}</span>${x.place ? `<span class="pl">${esc(x.place)}</span>` : ''}</div>`).join('');
+    const now = nowHM(), isT = s === t;
+    const past = x => s < t || (isT && x.start && (x.end || x.start) < now);
+    let nowDone = !isT || !ev.length;
+    const evH = ev.map(x => {
+      let pre = '';
+      if (!nowDone && x.start && !x.allDay && x.start > now) { pre = `<div class="wk-now">지금 ${now}</div>`; nowDone = true; }
+      return pre + `<div class="wk-ev ${x.source === 'room' && x.room?.role === 'pending' ? 'pending' : ''} ${past(x) ? 'past' : ''}"><span class="tm">${esc(x.allDay ? '종일' : (x.start || '미정'))}${x.source === 'room' && x.room?.role === 'pending' ? ' 응답 필요' : ''}</span><span class="tt">${esc(x.title)}</span>${x.place ? `<span class="pl">${esc(x.place)}</span>` : ''}</div>`;
+    }).join('') + (nowDone ? '' : `<div class="wk-now">지금 ${now}</div>`);
     const tdH = (arr, isDone) => arr.map(x => { const pj = projOf(x.project); return `<label class="wk-td ${isDone ? 'done' : (s < t ? 'late' : '')}"><input type="checkbox" class="ck sm" data-td="${x.id}" ${isDone ? 'checked' : ''}><span>${pj ? `<i style="background:${pj.color}"></i>` : ''}${esc(x.text)}</span></label>`; }).join('');
-    return `<div class="wk-col ${s === t ? 'today' : ''} ${dow === 0 || dow === 6 ? 'wkend' : ''}">
+    return `<div class="wk-col ${s === t ? 'today' : ''} ${s < t ? 'pastday' : ''} ${dow === 0 || dow === 6 ? 'wkend' : ''}">
       <div class="wk-h" data-wk-day="${s}"><span class="wd ${dow === 0 || hol ? 'red' : dow === 6 ? 'blue' : ''}">${WEEK[dow]}</span><b>${Number(s.slice(8))}</b>${hol ? `<span class="hol">${esc(hol)}</span>` : ''}</div>
       ${ch.length ? `<div class="wk-ch" title="${esc(ch.map(c => c.text).join('\n'))}">바뀐 것 ${ch.length}</div>` : ''}
       ${evH}${due.length ? `<div class="wk-l">마감</div>${tdH(due, false)}` : ''}${done.length ? `<div class="wk-l">끝냄</div>${tdH(done, true)}` : ''}
@@ -878,7 +944,9 @@ function renderWeekGrid() {
   }).join('');
   $('wkGrid').innerHTML = cols;
   const late = all.filter(x => !x.done && x.due && x.due < ws).length;
-  $('wkStats').innerHTML = `<div class="stat"><b>${nEv}</b><span>이번 주 일정</span></div><div class="stat"><b>${nDue}</b><span>이번 주 마감 남음</span></div><div class="stat"><b>${nDone}</b><span>이번 주 끝낸 일</span></div><div class="stat"><b class="${late ? 'warn' : ''}">${late}</b><span>지난주까지 밀린 일</span></div>`;
+  // 숫자 칸 대신 제목 아래 한 줄 (오늘 화면과 같은 자리)
+  $('tdSum').innerHTML = [nEv ? `일정 <b>${nEv}</b>개` : '일정 없음', nDue ? `마감 남은 일 <b>${nDue}</b>건` : '', nDone ? `끝낸 일 <b>${nDone}</b>건` : '',
+    late ? `<b class="late">지난주까지 밀린 일 ${late}건</b>` : ''].filter(Boolean).join(', ');
   // 프로젝트 진척: 이번 주 끝낸 일 / 남은 일
   const we = addDays(ws, 6), rows = [...projects().filter(p => p.status !== 'done'), { id: '', name: '프로젝트 없음', color: 'var(--line2)' }].map(p => {
     const a = all.filter(x => (x.project || '') === p.id), wd = a.filter(x => x.done && x.doneAt && x.doneAt.slice(0, 10) >= ws && x.doneAt.slice(0, 10) <= we).length;
