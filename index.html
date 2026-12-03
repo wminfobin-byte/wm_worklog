@@ -638,7 +638,7 @@ function capSave() {
   const text = $('capIn').value.trim(); if (!text) return;
   const u = Date.now(), v = id => $(id)?.value || '';
   if (capK === 'memo') { day().memos.push({ id: uid(), u, at: nowHM(), text, cat: v('oCat'), inReview: !!$('oRv')?.checked }); touch(dp()); }
-  if (capK === 'todo') { localStorage.setItem('wl.lastCat', v('oCat')); todos().items.push({ id: uid(), u, text, cat: v('oCat'), project: v('oProj'), due: v('oDue'), start: cur, done: false, created: cur }); touch('todos.json'); }
+  if (capK === 'todo') { localStorage.setItem('wl.lastCat', v('oCat')); todos().items.push({ id: uid(), u, text, cat: v('oCat'), project: v('oProj'), due: v('oDue'), start: v('oDue') && v('oDue') > cur ? v('oDue') : cur, done: false, created: cur }); touch('todos.json'); }
   if (capK === 'event') { day().events.push({ id: uid(), u, start: v('oTime'), title: text, place: v('oPlace') }); touch(dp()); }
   if (capK === 'change') { (day().changes ||= []).push({ id: uid(), u, text }); touch(dp()); }
   $('capIn').value = ''; setCap(capK); render(); $('capIn').focus();
@@ -707,6 +707,8 @@ function renderEvents() {
     <div class="tools">${!x.meetingId ? `<button class="x" data-mk-mt="${x.id}">회의록 만들기</button>` : ''}${rm ? '' : `<button class="x" data-del-ev="${x.id}">삭제</button>`}</div></div>`;
   }).join('') : empty('일정이 없습니다');
 }
+// 하루짜리 할 일(시작일 = 마감일)은 그날만 보이고 날짜 앞에 ~를 붙이지 않는다
+const oneDay = x => !!x.due && (!x.start || x.start === x.due);
 function todoRow(x, opt = {}) {
   if (editTd === x.id) return todoEditor(x);
   const ref = opt.ref || (tab === 'today' ? cur : todayStr());
@@ -714,7 +716,7 @@ function todoRow(x, opt = {}) {
   const pj = !opt.noProj && projOf(x.project);
   return `<div class="item ${x.done ? 'done' : ''}"><input type="checkbox" class="ck" data-td="${x.id}" ${x.done ? 'checked' : ''}>
     <div class="body"><div class="txt editable" data-edit-td="${x.id}" title="눌러서 고치기">${esc(x.text)}</div>
-    <div class="meta">${pj ? projTag(pj) : ''}${catTag(x.cat)}${x.due ? `<span class="due ${late ? 'late' : ''}">${late ? '지남 ' : '~'}${md(x.due)}</span>` : ''}${x.start && x.start > ref && !x.done ? `<span class="due">${md(x.start)}부터</span>` : ''}${x.from ? ` <span class="due">${esc(x.from)}</span>` : ''}</div></div>
+    <div class="meta">${pj ? projTag(pj) : ''}${catTag(x.cat)}${x.due ? `<span class="due ${late ? 'late' : ''}">${late ? '지남 ' : oneDay(x) ? '' : '~'}${md(x.due)}</span>` : ''}${x.start && x.start > ref && !x.done && !oneDay(x) ? `<span class="due">${md(x.start)}부터</span>` : ''}${x.from ? ` <span class="due">${esc(x.from)}</span>` : ''}</div></div>
     <div class="tools"><button class="x" data-edit-td="${x.id}">고치기</button><button class="x" data-del-td="${x.id}">삭제</button></div></div>`;
 }
 // 할 일 고치기: 내용, 프로젝트, 분류, 시작일, 마감일
@@ -840,7 +842,7 @@ function pjGroups(a, t, noProj) {
 }
 function pjAddTodo() {
   const text = $('pjTodoIn').value.trim(); if (!text) return;
-  todos().items.push({ id: uid(), u: Date.now(), text, cat: localStorage.getItem('wl.lastCat') || 'DB 분배', project: pjSel, due: $('pjTodoDue').value, start: todayStr(), done: false, created: todayStr() });
+  todos().items.push({ id: uid(), u: Date.now(), text, cat: localStorage.getItem('wl.lastCat') || 'DB 분배', project: pjSel, due: $('pjTodoDue').value, start: $('pjTodoDue').value > todayStr() ? $('pjTodoDue').value : todayStr(), done: false, created: todayStr() });
   touch('todos.json'); render(); $('pjTodoIn')?.focus();
 }
 $('pjAdd').onclick = () => {
@@ -1069,7 +1071,7 @@ function buildReview() {
     '4. AI 활용 리소스 개선', '', ...block('리소스 개선'), '');
   if (loose.length) { L.push('(분류 없이 남긴 기록: 들어갈 칸으로 옮겨 주세요)'); for (const s of loose) L.push(s.startsWith('>') ? s : `- ${s}`); L.push('', ''); }
   L.push('5. 진행 예정', '');
-  for (const x of open) L.push(`- ${x.text}${x.due ? ` (~${md(x.due)})` : ''}`);
+  for (const x of open) L.push(`- ${x.text}${x.due ? ` (${oneDay(x) ? '' : '~'}${md(x.due)})` : ''}`);
   if (!open.length) L.push('- ');
   L.push('', '', '이상입니다. 감사합니다.', `${cfg.name} 드림`);
   return L.join('\n').replace(/\n{4,}/g, '\n\n\n');
