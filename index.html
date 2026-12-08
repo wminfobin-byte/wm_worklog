@@ -670,7 +670,7 @@ function capSave() {
   const text = $('capIn').value.trim(); if (!text) return;
   const u = Date.now(), v = id => $(id)?.value || '';
   if (capK === 'memo') { day().memos.push({ id: uid(), u, at: nowHM(), text, cat: v('oCat'), inReview: !!$('oRv')?.checked }); touch(dp()); }
-  if (capK === 'todo') { localStorage.setItem('wl.lastCat', v('oCat')); todos().items.push({ id: uid(), u, text, cat: v('oCat'), project: v('oProj'), due: v('oDue'), start: v('oDue') && v('oDue') > cur ? v('oDue') : cur, done: false, created: cur }); touch('todos.json'); }
+  if (capK === 'todo') { localStorage.setItem('wl.lastCat', v('oCat')); todos().items.push({ id: uid(), u, text, cat: v('oCat'), project: v('oProj'), due: v('oDue') || cur, start: v('oDue') && v('oDue') > cur ? v('oDue') : cur, done: false, created: cur }); touch('todos.json'); }
   if (capK === 'event') { day().events.push({ id: uid(), u, start: v('oTime'), title: text, place: v('oPlace') }); touch(dp()); }
   if (capK === 'change') { (day().changes ||= []).push({ id: uid(), u, text }); touch(dp()); }
   $('capIn').value = ''; setCap(capK); render(); $('capIn').focus();
@@ -799,7 +799,7 @@ function saveTodoEdit(id) {
   if (!row || !x) return;
   const v = k => row.querySelector(`[data-tf="${k}"]`).value;
   const text = v('text').trim(); if (!text) return toast('내용이 비어 있습니다');
-  Object.assign(x, { text, project: v('project'), cat: v('cat'), start: v('start'), due: v('due'), u: Date.now() });
+  Object.assign(x, { text, project: v('project'), cat: v('cat'), start: v('start'), due: v('due') || v('start'), u: Date.now() });   // 마감을 비우면 시작일과 같게
   editTd = null; touch('todos.json'); render(); toast('고쳤습니다');
 }
 function renderTodos() {
@@ -903,7 +903,7 @@ function pjGroups(a, t, noProj) {
 }
 function pjAddTodo() {
   const text = $('pjTodoIn').value.trim(); if (!text) return;
-  todos().items.push({ id: uid(), u: Date.now(), text, cat: localStorage.getItem('wl.lastCat') || 'DB 분배', project: pjSel, due: $('pjTodoDue').value, start: $('pjTodoDue').value > todayStr() ? $('pjTodoDue').value : todayStr(), done: false, created: todayStr() });
+  todos().items.push({ id: uid(), u: Date.now(), text, cat: localStorage.getItem('wl.lastCat') || 'DB 분배', project: pjSel, due: $('pjTodoDue').value || todayStr(), start: $('pjTodoDue').value > todayStr() ? $('pjTodoDue').value : todayStr(), done: false, created: todayStr() });
   touch('todos.json'); render(); $('pjTodoIn')?.focus();
 }
 $('pjAdd').onclick = () => {
@@ -1061,7 +1061,7 @@ document.addEventListener('click', e => {
     const m = findIn(day().meetings, D.mtTodo); let n = 0;
     for (const a of m.actions || []) {
       if (todos().items.some(x => !x.del && x.fromMeeting === m.id && x.text === a)) continue;
-      todos().items.push({ id: uid(), u: Date.now(), text: a, cat: m.cat, due: '', start: cur, done: false, created: cur, from: `회의: ${m.title}`, fromMeeting: m.id }); n++;
+      todos().items.push({ id: uid(), u: Date.now(), text: a, cat: m.cat, due: cur, start: cur, done: false, created: cur, from: `회의: ${m.title}`, fromMeeting: m.id }); n++;
     }
     touch('todos.json'); toast(n ? `할 일 ${n}건을 보냈습니다` : '새로 보낼 할 일이 없습니다');
   }
