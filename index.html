@@ -482,7 +482,7 @@ aside{overflow-y:auto}
       <button class="btn pri" id="rvSend" style="margin-left:auto">보내기</button>
     </div>
     <div class="rv-split">
-      <div class="rv-pane"><div class="ph"><span>편집</span><span>자동 저장</span></div><textarea id="reviewText" spellcheck="false" placeholder="[기록으로 초안 만들기]를 누르면 오늘 기록이 1~5번 칸에 채워집니다."></textarea></div>
+      <div class="rv-pane"><div class="ph"><span>편집</span><span>자동 저장</span></div><textarea id="reviewText" spellcheck="false" placeholder="[기록으로 초안 만들기]를 누르면 내 PC가 다이어리, 메터모스트, 마감 캡처, 클로드 작업 기록으로 초안을 써서 채웁니다 (2~5분)."></textarea></div>
       <div class="rv-pane"><div class="ph"><span>메일 미리보기</span><span>서명은 발송 때 붙음</span></div><div id="rvNotice" class="hide" style="padding:10px 14px;border-bottom:1px solid var(--line);font-size:12px;color:var(--ink2);background:#FFF8F4"></div><div class="preview" id="rvPreview"></div></div>
     </div>
   </section>
@@ -711,7 +711,7 @@ function render() {
   if (tab === 'proj') renderProj();
   if (tab === 'cal') renderCal();
   if (tab === 'meet') renderMeetings();
-  if (tab === 'review') { renderReview(); if (outbox?.date !== cur) pollOutbox(); }
+  if (tab === 'review') { renderReview(); if (outbox?.date !== cur) pollOutbox(); resumeDraftPoll(); }
   if (tab === 'setup') { $('cfRepo').value = cfg.repo; $('cfName').value = cfg.name; $('cfToken').value = cfg.token ? '••••••••••••' : ''; }
 }
 // 숫자 칸 대신 제목 아래 한 줄 (2026-12-03 개편)
@@ -1146,8 +1146,28 @@ function buildReview() {
   L.push('', '', '이상입니다. 감사합니다.', `${cfg.name} 드림`);
   return L.join('\n').replace(/\n{4,}/g, '\n\n\n');
 }
+// 본문 속 [표: 제목]…[/표], [막대: 제목]…[/막대] (cms_auto/review_visual.mjs와 같은 문법, 메일도 같은 모양)
+function visBlocks(text) {
+  const out = [], L = text.split('\n');
+  for (let i = 0; i < L.length; i++) {
+    const m = L[i].match(/^\s*\[(표|막대):\s*(.*?)\s*\]\s*$/);
+    const end = m ? L.findIndex((x, k) => k > i && x.trim() === `[/${m[1]}]`) : -1;
+    if (m && end > i) { out.push({ t: m[1], title: m[2], rows: L.slice(i + 1, end).filter(x => x.trim()).map(x => x.split('|').map(c => c.trim())) }); i = end; }
+    else out.push({ t: 'line', l: L[i] });
+  }
+  return out;
+}
+const visNum = v => { const m = String(v).replace(/,/g, '').match(/-?\d+(\.\d+)?/); return m ? Number(m[0]) : NaN; };
+function visHTML(b) {
+  const title = b.title ? `<div style="margin:8px 0 4px;font-weight:700;color:#1F3864">${esc(b.title)}</div>` : '';
+  if (b.t === '표') return title + `<table style="border-collapse:collapse;font-size:13px;margin:0 0 8px">${b.rows.map((r, i) => `<tr>${r.map(v => `<td style="border:1px solid #D1D5DB;padding:3px 10px;white-space:nowrap;${i ? '' : 'background:#EEF2F8;font-weight:700;'}text-align:${i && /^[-+\d,.\s]+(%|%p|개|건|명|원|만원|억|회)?$/.test(v) ? 'right' : 'left'}">${esc(v)}</td>`).join('')}</tr>`).join('')}</table>`;
+  const it = b.rows.filter(r => r.length >= 2), top = Math.max(...it.map(r => Math.abs(visNum(r[1])) || 0), 0) || 1;
+  return title + `<table style="font-size:13px;margin:0 0 8px;border-collapse:collapse">${it.map(([k, v]) => { const n = visNum(v), w = isNaN(n) ? 0 : Math.max(2, Math.round(Math.abs(n) / top * 320)); return `<tr><td style="padding:2px 10px 2px 0;white-space:nowrap">${esc(k)}</td><td style="padding:2px 0;white-space:nowrap"><span style="display:inline-block;width:${w}px;height:14px;background:#1F3864;vertical-align:middle"></span><b style="margin-left:8px">${esc(v)}</b></td></tr>`; }).join('')}</table>`;
+}
 function previewHTML(text) {
-  return text.split('\n').map(l => {
+  return visBlocks(text).map(b => {
+    if (b.t !== 'line') return visHTML(b);
+    const l = b.l;
     const e = esc(l) || '&nbsp;';
     if (/^\d\. /.test(l)) return `<div class="h1">${e}</div>`;
     if (/^\s*[A-Z]\. /.test(l)) return `<div class="h2">${e}</div>`;
@@ -1221,10 +1241,52 @@ document.addEventListener('click', e => {
   day().review = Object.assign({}, r.autoDraft, { u: Date.now(), autoDraft: null });
   $('reviewText').value = day().review.text; touch(dp()); renderReview();
 });
-$('rvBuild').onclick = () => {
-  if ($('reviewText').value.trim() && !confirm('기록으로 초안을 새로 만들까요? 직접 고친 내용은 사라집니다.')) return;
-  $('reviewText').value = buildReview(); saveReview();
+// [기록으로 초안 만들기] → drafts/request.json 요청 → 내 PC 감시 프로그램이 다이어리, 메터모스트, 마감 캡처, 클로드 작업 기록으로 초안을 써서 저장
+let drTimer = null;
+const simpleDraft = () => { $('reviewText').value = buildReview(); saveReview(); };
+function setBuildBtn(busy, label) { const b = $('rvBuild'); b.disabled = busy; b.textContent = label || '기록으로 초안 만들기'; }
+async function pollDraft(id, date, rounds = 0) {
+  clearTimeout(drTimer); drTimer = null;
+  let r; try { r = (await ghGet('drafts/request.json')).data; } catch { r = null; }
+  if (!r || r.requestedAt !== id) return setBuildBtn(false);
+  if (r.status === 'done') {
+    setBuildBtn(false);
+    if (date === cur) { await load(dp()); renderReview(); }
+    return toast('초안을 새로 만들었습니다');
+  }
+  if (r.status === 'error') {
+    setBuildBtn(false);
+    if (confirm(`초안을 못 만들었습니다: ${r.reason || ''}\n\n다이어리 기록만으로 간단 초안을 만들까요?`)) simpleDraft();
+    return;
+  }
+  const wait = Math.round((Date.now() - id) / 1000);
+  if (r.status === 'requested' && wait > 180) {
+    setBuildBtn(false);
+    if (confirm('PC 감시 프로그램이 3분 넘게 응답하지 않습니다(PC가 꺼져 있을 수 있음).\n\n다이어리 기록만으로 간단 초안을 만들까요?')) simpleDraft();
+    return;
+  }
+  if (wait > 900) return setBuildBtn(false);
+  setBuildBtn(true, r.status === 'running' ? `초안 쓰는 중 (${Math.floor(wait / 60)}분 ${wait % 60}초)` : '요청 보냄, 대기 중');
+  drTimer = setTimeout(() => pollDraft(id, date, rounds + 1), 10000);
+}
+$('rvBuild').onclick = async () => {
+  if (!cfg.token) return simpleDraft();
+  if ($('reviewText').value.trim() && !confirm('기록으로 초안을 새로 만들까요?\n지금 내용은 새 초안으로 바뀝니다. (2~5분 걸림)')) return;
+  const body = { date: cur, status: 'requested', requestedAt: Date.now(), device: /Mobi/.test(navigator.userAgent) ? '휴대폰' : 'PC' };
+  try {
+    for (let i = 0; i < 3; i++) {
+      const { data, sha } = await ghGet('drafts/request.json');
+      if (data?.status === 'running' && Date.now() - (data.startedAt || 0) < 10 * 60000) { toast('이미 초안을 만드는 중입니다'); return pollDraft(data.requestedAt, data.date); }
+      const r = await ghPut('drafts/request.json', body, sha);
+      if (!r.conflict) { toast('초안 요청을 보냈습니다. 2~5분 걸립니다'); return pollDraft(body.requestedAt, body.date); }
+    }
+    toast('요청 저장 충돌, 다시 눌러 주세요');
+  } catch (e) { toast('요청 실패: ' + e.message); }
 };
+async function resumeDraftPoll() {
+  if (!cfg.token || drTimer) return;
+  try { const { data } = await ghGet('drafts/request.json'); if (data && (data.status === 'requested' || data.status === 'running') && Date.now() - data.requestedAt < 900000) pollDraft(data.requestedAt, data.date); } catch {}
+}
 function saveReview() { day().review = Object.assign({}, day().review || {}, { text: $('reviewText').value, u: Date.now(), by: 'user' }); touch(dp()); renderReview(); }
 let rvT; $('reviewText').oninput = () => { $('rvPreview').innerHTML = previewHTML($('reviewText').value); clearTimeout(rvT); rvT = setTimeout(saveReview, 1200); };
 $('rvCopy').onclick = async () => { await navigator.clipboard.writeText(subject() + '\n\n' + $('reviewText').value); toast('제목과 본문을 복사했습니다'); };
