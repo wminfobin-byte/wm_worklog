@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>업무 자료</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/* 업무 자료: 데이터 요청 대장 + 자동화 효과 + 자동화 지도. 업무 다이어리(index.html)와 같은 데이터 레포를 읽는다.
+   요청 대장 = requests.json(다이어리에서 고침), 효과·지도 = docs.json(VS Code docs/*.md가 원본, cms_auto/docs_sync.mjs가 올림) */
+:root{
+  --bg:#F5F6F8; --panel:#FFFFFF; --ink:#1A2233; --ink2:#344054; --sub:#6B7280; --faint:#A3A9B4;
+  --line:#E2E5EA; --line2:#CDD2DA; --hover:#F1F3F6; --blue:#1F3864; --acc:#E46C0A; --ok:#2E8B57; --red:#D23B2F;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.65 -apple-system,BlinkMacSystemFont,'Pretendard Variable',Pretendard,'맑은 고딕','Malgun Gothic',sans-serif;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:break-word}
+body.embed{background:transparent}
+.top{position:sticky;top:0;z-index:5;background:rgba(245,246,248,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.top-in{max-width:1100px;margin:0 auto;padding:14px 24px 0;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{font-size:18px;margin:0;font-weight:700}
+.sync{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:6px}
+.sync i{width:7px;height:7px;border-radius:50%;background:var(--faint)}
+.sync.ok i{background:var(--ok)}.sync.err i{background:var(--red)}
+.btns{margin-left:auto;display:flex;gap:6px}
+.btn{border:1px solid var(--line2);background:#fff;border-radius:8px;padding:5px 11px;font:inherit;cursor:pointer}
+.btn:hover{background:var(--hover)}.btn.pri{background:var(--blue);color:#fff;border-color:var(--blue)}
+.tabs{max-width:1100px;margin:0 auto;padding:10px 24px 0;display:flex;gap:4px}
+.tabs button{border:0;background:none;padding:8px 14px;font:inherit;font-size:13.5px;color:var(--sub);border-bottom:2px solid transparent;cursor:pointer}
+.tabs button.on{color:var(--ink);font-weight:700;border-color:var(--acc)}
+.tabs .cnt{display:inline-block;margin-left:5px;font-size:11px;background:var(--acc);color:#fff;border-radius:9px;padding:0 6px}
+main{max-width:1100px;margin:0 auto;padding:18px 24px 60px}
+.pane{display:none}.pane.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 22px;margin:0 0 14px}
+.notice{color:var(--sub);font-size:12.5px;margin:0 0 12px}
+.notice a{color:var(--blue)}
+/* 요청 대장 */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.kpi .l{color:var(--sub);font-size:12px}.kpi .v{font-size:22px;font-weight:700;margin-top:2px}
+.kpi .v small{font-size:12px;font-weight:500;color:var(--sub);margin-left:3px}
+.mbar{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.mbar h2{font-size:15px;margin:0}
+h2.sec{font-size:15px;margin:0 0 10px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{background:#F1F3F6;text-align:left;font-weight:600;color:var(--ink2);font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+td .s{color:var(--sub);font-size:12.5px}
+.late{color:var(--acc);font-weight:600}
+.tag{display:inline-block;font-size:11.5px;border:1px solid var(--line2);border-radius:6px;padding:0 6px;color:var(--ink2);margin-left:4px}
+.empty{color:var(--faint);padding:14px 0}
+.who{display:flex;flex-wrap:wrap;gap:6px}
+.who span{background:var(--hover);border-radius:8px;padding:3px 9px;font-size:12.5px}
+/* md 문서 */
+.doc{display:grid;grid-template-columns:200px 1fr;gap:22px;align-items:start}
+.toc{position:sticky;top:110px;font-size:12.5px}
+.toc a{display:block;color:var(--ink2);text-decoration:none;padding:3px 10px;border-left:2px solid var(--line)}
+.toc a:hover{color:var(--acc);border-color:var(--acc)}.toc a.sub{padding-left:20px;color:var(--sub);font-size:12px}
+.md h1{display:none}
+.md h1+p,.md>p:first-child{color:var(--sub)}
+.md section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 24px;margin:0 0 14px}
+.md h2{font-size:16px;margin:0 0 12px;padding-bottom:8px;border-bottom:2px solid var(--acc)}
+.md h3{font-size:14.5px;margin:22px 0 6px}.md section h3:first-of-type{margin-top:6px}
+.md h4{font-size:13.5px;margin:16px 0 4px}
+.md p{margin:6px 0}.md ul,.md ol{margin:6px 0;padding-left:20px}.md li{margin:2px 0}
+.md a{color:var(--blue)}.md b{color:#111}
+.md code{background:#F1F3F5;padding:1px 5px;border-radius:4px;font-size:12px;font-family:Consolas,monospace}
+.md blockquote{margin:10px 0;padding:8px 12px;background:#FFF7ED;border-left:3px solid #F59F00;border-radius:6px}
+.md hr{border:0;border-top:1px dashed var(--line2);margin:16px 0}
+.md .tw{overflow-x:auto;margin:8px 0}
+.md th,.md td{border:1px solid var(--line)}
+.md tr:nth-child(even) td{background:#FAFBFC}
+.stamp{color:var(--faint);font-size:12px}
+/* PDF(인쇄): 세 가지를 모두 차례로 */
+.ptitle{display:none}
+@media print{
+  @page{size:A4;margin:14mm}
+  body{background:#fff}.top,.toc{display:none}
+  main{padding:0;max-width:none}.pane{display:block!important;break-before:page}.pane:first-of-type{break-before:auto}
+  .ptitle{display:block;font-size:18px;margin:0 0 10px}
+  .doc{display:block}.card,.kpi,.md section{border-color:#ccc;break-inside:avoid-page}
+  table{font-size:11.5px}body{font-size:11.5px}
+}
+@media(max-width:820px){.doc{display:block}.toc{display:none}.kpis{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="top-in">
+    <h1>업무 자료</h1>
+    <span class="sync" id="sync"><i></i><span>불러오는 중</span></span>
+    <div class="btns">
+      <button class="btn" id="reload">새로고침</button>
+      <button class="btn" id="openNew" title="새 창에서 크게 보기">새 창</button>
+      <button class="btn pri" id="pdf" title="세 가지를 모두 PDF로 저장 (인수인계용)">PDF로 저장</button>
+    </div>
+  </div>
+  <div class="tabs" id="tabs">
+    <button data-p="req" class="on">데이터 요청 대장<span class="cnt" id="cntOpen" hidden></span></button>
+    <button data-p="effect">자동화 효과</button>
+    <button data-p="map">자동화 지도</button>
+  </div>
+</div>
+<main>
+  <div class="pane on" id="p-req">
+    <h2 class="ptitle">데이터 요청 대장</h2>
+    <p class="notice">요청은 업무 다이어리에서 적고 처리합니다(빠른 입력 「요청」, 「데이터 요청」 탭). 여기는 보기 전용입니다.</p>
+    <div class="kpis" id="kpis"></div>
+    <div class="card"><h2 class="sec">처리 중</h2><div id="open"></div></div>
+    <div class="card">
+      <div class="mbar"><button class="btn" id="mPrev">‹</button><h2 id="mTitle"></h2><button class="btn" id="mNext">›</button><button class="btn" id="mAll" style="margin-left:auto">전체 기간</button></div>
+      <div id="done"></div>
+    </div>
+    <div class="card"><h2 class="sec">누가 자주 요청하나 <span class="s" id="whoRange" style="font-weight:400;color:var(--sub);font-size:12px"></span></h2><div class="who" id="who"></div></div>
+  </div>
+  <div class="pane" id="p-effect"><h2 class="ptitle">자동화 효과 기록</h2><div class="doc"><nav class="toc" id="toc-effect"></nav><div class="md" id="md-effect"></div></div></div>
+  <div class="pane" id="p-map"><h2 class="ptitle">자동화 지도</h2><div class="doc"><nav class="toc" id="toc-map"></nav><div class="md" id="md-map"></div></div></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const LS = { cfg: 'wl.cfg', cache: 'wl.cache.', pane: 'ref.pane' };
+const cfg = Object.assign({ repo: 'wminfobin-byte/wm_worklog_data', token: '' }, JSON.parse(localStorage.getItem(LS.cfg) || '{}'));
+const EMBED = new URLSearchParams(location.search).has('embed');
+if (EMBED) { document.body.classList.add('embed'); }
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const b64d = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, '')), c => c.charCodeAt(0)));
+const todayStr = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+const md = d => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : '';
+function setSync(t, cls) { $('sync').className = 'sync ' + (cls || ''); $('sync').lastElementChild.textContent = t; }
+
+// ───────── 데이터: 다이어리와 같은 저장소, 같은 캐시 ─────────
+const store = { 'requests.json': null, 'docs.json': null };
+const shas = {};
+function fromCache(p) { try { return JSON.parse(localStorage.getItem(LS.cache + p))?.data || null; } catch { return null; } }
+async function ghGet(p) {
+  const r = await fetch(`https://api.github.com/repos/${cfg.repo}/contents/${p}?ref=main&t=${Date.now()}`,
+    { headers: { Authorization: `Bearer ${cfg.token}`, Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+  if (r.status === 404) return { data: null, sha: null };
+  if (!r.ok) throw new Error(r.status);
+  const j = await r.json();
+  return { data: JSON.parse(b64d(j.content)), sha: j.sha };
+}
+async function loadAll() {
+  // 다이어리에서 방금 고치고 아직 안 올라간 요청도 보이게: 캐시가 dirty면 캐시가 우선
+  for (const p of Object.keys(store)) store[p] = store[p] || fromCache(p);
+  render();
+  if (!cfg.token) { setSync('토큰 없음: 업무 다이어리 설정에서 넣으세요', 'err'); return; }
+  try {
+    let changed = false;
+    for (const p of Object.keys(store)) {
+      const { data, sha } = await ghGet(p);
+      const c = JSON.parse(localStorage.getItem(LS.cache + p) || 'null');
+      const use = c?.dirty ? c.data : data;
+      if (sha !== shas[p] || c?.dirty) { store[p] = use; shas[p] = sha; changed = true; }
+    }
+    if (changed) render();
+    setSync('최신 ' + new Date().toTimeString().slice(0, 5), 'ok');
+  } catch (e) { setSync('불러오기 실패 (' + e.message + ')', 'err'); }
+}
+
+// ───────── 데이터 요청 대장 ─────────
+let mon = todayStr().slice(0, 7), allTime = false;
+const shift = (m, d) => { const [y, mm] = m.split('-').map(Number); const t = new Date(y, mm - 1 + d, 1); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}`; };
+function renderReq() {
+  const items = (store['requests.json']?.items || []).filter(x => !x.del);
+  const t = todayStr(), inMon = x => allTime || (x || '').startsWith(mon);
+  const open = items.filter(x => x.status !== 'done').sort((a, b) => (a.due || '9') .localeCompare(b.due || '9') || a.date.localeCompare(b.date));
+  const got = items.filter(x => inMon(x.date)), done = items.filter(x => x.status === 'done' && inMon((x.doneAt || '').slice(0, 10)));
+  const late = open.filter(x => x.due && x.due < t).length;
+  const [y, m] = mon.split('-').map(Number);
+  const lbl = allTime ? '전체 기간' : `${y}년 ${m}월`;
+  $('cntOpen').hidden = !open.length; $('cntOpen').textContent = open.length;
+  $('kpis').innerHTML = [
+    ['처리 중', open.length, '건'], ['기한 지남', late, '건'],
+    [`${allTime ? '전체' : m + '월'} 받음`, got.length, '건'], [`${allTime ? '전체' : m + '월'} 처리`, done.length, '건'],
+  ].map(([l, v, u]) => `<div class="kpi"><div class="l">${l}</div><div class="v"${l === '기한 지남' && v ? ' style="color:var(--acc)"' : ''}>${v}<small>${u}</small></div></div>`).join('');
+  $('open').innerHTML = open.length ? `<table><thead><tr><th style="width:70px">받은 날</th><th style="width:120px">요청한 사람</th><th>내용</th><th style="width:80px">기한</th></tr></thead><tbody>${open.map(x =>
+    `<tr><td>${md(x.date)}</td><td>${esc(x.from) || '<span class="s">-</span>'}</td><td>${esc(x.text)}${x.repeat ? '<span class="tag">반복</span>' : ''}</td><td class="${x.due && x.due < t ? 'late' : ''}">${md(x.due) || '-'}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">처리 중인 요청이 없습니다</div>';
+  $('mTitle').textContent = `${lbl} 처리한 요청`;
+  $('mAll').textContent = allTime ? '이번 달로' : '전체 기간';
+  $('done').innerHTML = done.length ? `<table><thead><tr><th style="width:70px">처리일</th><th style="width:120px">요청한 사람</th><th>내용</th><th>기준</th><th>결과 위치</th></tr></thead><tbody>${done.sort((a, b) => (b.doneAt || '').localeCompare(a.doneAt || '')).map(x =>
+    `<tr><td>${md((x.doneAt || '').slice(0, 10))}</td><td>${esc(x.from) || '-'}</td><td>${esc(x.text)}${x.repeat ? '<span class="tag">반복</span>' : ''}<div class="s">받은 날 ${md(x.date)}</div></td><td>${esc(x.basis) || '<span class="s">-</span>'}</td><td>${esc(x.result) || '<span class="s">-</span>'}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">처리한 요청이 없습니다</div>';
+  const cnt = {}; for (const x of got) if (x.from) cnt[x.from] = (cnt[x.from] || 0) + 1;
+  const who = Object.entries(cnt).sort((a, b) => b[1] - a[1]);
+  $('whoRange').textContent = `(${lbl} 받은 요청 기준)`;
+  $('who').innerHTML = who.length ? who.map(([n, c]) => `<span>${esc(n)} <b>${c}</b>건</span>`).join('') : '<div class="empty">없음</div>';
+}
+$('mPrev').onclick = () => { allTime = false; mon = shift(mon, -1); renderReq(); };
+$('mNext').onclick = () => { allTime = false; mon = shift(mon, 1); renderReq(); };
+$('mAll').onclick = () => { allTime = !allTime; if (!allTime) mon = todayStr().slice(0, 7); renderReq(); };
+
+// ───────── md → HTML (효과 기록, 자동화 지도) ─────────
+function inline(s) {
+  const codes = [];
+  s = s.replace(/`([^`]+)`/g, (_, c) => { codes.push(c); return `\u0000${codes.length - 1}\u0000`; });
+  s = esc(s).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, t, u) => /자동화_지도\.md/.test(u) ? `<a href="#" data-go="map">${t}</a>` : /자동화_효과\.md/.test(u) ? `<a href="#" data-go="effect">${t}</a>` : `<a href="${u}" target="_blank" rel="noopener">${t}</a>`);
+  return s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${esc(codes[i])}</code>`);
+}
+const cells = l => l.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+function mdToHtml(src, pfx) {
+  const lines = src.replace(/\r/g, '').replace(/<!--[\s\S]*?-->/g, '').split('\n');
+  const out = [], toc = []; let i = 0, open = false;
+  const isList = t => /^\s*([-*]|\d+\.)\s+/.test(t);
+  while (i < lines.length) {
+    const l = lines[i]; let m;
+    if (!l.trim()) { i++; continue; }
+    if ((m = l.match(/^(#{1,4})\s+(.*)$/))) {
+      const lv = m[1].length, id = pfx + out.length;
+      if (lv === 2) { if (open) out.push('</section>'); out.push('<section>'); open = true; toc.push({ id, t: m[2], sub: [] }); }
+      if (lv === 3 && toc.length) toc[toc.length - 1].sub.push({ id, t: m[2] });
+      out.push(`<h${lv} id="${id}">${inline(m[2])}</h${lv}>`); i++; continue;
+    }
+    if (/^---+$/.test(l.trim())) { out.push('<hr>'); i++; continue; }
+    if (l.trim().startsWith('|') && /^\s*\|?[\s:|-]+\|?\s*$/.test(lines[i + 1] || '')) {
+      const head = cells(l); i += 2; const rows = [];
+      while (i < lines.length && lines[i].trim().startsWith('|')) rows.push(cells(lines[i++]));
+      out.push('<div class="tw"><table><thead><tr>' + head.map(h => `<th>${inline(h)}</th>`).join('') + '</tr></thead><tbody>' + rows.map(r => '<tr>' + r.map(c => `<td>${inline(c)}</td>`).join('') + '</tr>').join('') + '</tbody></table></div>');
+      continue;
+    }
+    if (/^>\s?/.test(l)) { const b = []; while (i < lines.length && /^>\s?/.test(lines[i])) b.push(lines[i++].replace(/^>\s?/, '')); out.push(`<blockquote>${b.map(inline).join('<br>')}</blockquote>`); continue; }
+    if (isList(l)) {
+      const ord = /^\s*\d+\./.test(l), items = [];
+      while (i < lines.length && lines[i].trim()) {
+        const t = lines[i];
+        if (isList(t)) items.push({ d: /^\s{2,}/.test(t), s: t.replace(/^\s*([-*]|\d+\.)\s+/, '') });
+        else if (items.length) items[items.length - 1].s += ' ' + t.trim(); else break;
+        i++;
+      }
+      let h = `<${ord ? 'ol' : 'ul'}>`, sub = false;
+      for (const it of items) {
+        if (it.d && !sub) { h = h.replace(/<\/li>$/, '') + '<ul>'; sub = true; }
+        if (!it.d && sub) { h += '</ul></li>'; sub = false; }
+        h += `<li>${inline(it.s)}</li>`;
+      }
+      out.push(h + (sub ? '</ul></li>' : '') + `</${ord ? 'ol' : 'ul'}>`); continue;
+    }
+    const b = [];
+    while (i < lines.length && lines[i].trim() && !/^(#{1,4}\s|>|\|)/.test(lines[i]) && !isList(lines[i]) && !/^---+$/.test(lines[i].trim())) b.push(lines[i++]);
+    if (b.length) out.push(`<p>${b.map(inline).join('<br>')}</p>`); else out.push(`<p>${inline(lines[i++])}</p>`);
+  }
+  if (open) out.push('</section>');
+  return { html: out.join('\n'), toc };
+}
+function renderDoc(id) {
+  const d = (store['docs.json']?.items || []).find(x => x.id === id);
+  if (!d) { $('md-' + id).innerHTML = '<div class="card empty">아직 올라온 문서가 없습니다. cms-watch가 VS Code docs 폴더에서 올립니다.</div>'; $('toc-' + id).innerHTML = ''; return; }
+  const { html, toc } = mdToHtml(d.md, id + '-');
+  const when = d.u ? new Date(d.u + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ') : '';
+  $('md-' + id).innerHTML = html + `<p class="stamp">원본 VS Code/docs/${id === 'effect' ? '자동화_효과' : '자동화_지도'}.md · 마지막 갱신 ${when}</p>`;
+  $('toc-' + id).innerHTML = toc.map(t => `<a href="#${t.id}">${esc(t.t.replace(/[`*]/g, ''))}</a>` + t.sub.map(s => `<a class="sub" href="#${s.id}">${esc(s.t.replace(/[`*]/g, ''))}</a>`).join('')).join('');
+}
+function render() { renderReq(); renderDoc('effect'); renderDoc('map'); }
+
+// ───────── 탭, 버튼, 실시간 ─────────
+function show(p) {
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.p === p));
+  document.querySelectorAll('.pane').forEach(x => x.classList.toggle('on', x.id === 'p-' + p));
+  localStorage.setItem(LS.pane, p); scrollTo(0, 0);
+}
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => show(b.dataset.p));
+document.addEventListener('click', e => { const a = e.target.closest('[data-go]'); if (a) { e.preventDefault(); show(a.dataset.go); } });
+$('reload').onclick = loadAll;
+$('pdf').onclick = () => { if (EMBED) { open('ref.html?print=1', '_blank'); return; } print(); };
+$('openNew').onclick = () => open('ref.html', '_blank');
+if (EMBED) $('openNew').hidden = false;
+else $('openNew').hidden = true;
+show(localStorage.getItem(LS.pane) || 'req');
+// 다이어리가 요청을 저장하면(같은 브라우저) 바로 반영
+addEventListener('storage', e => { if (e.key && e.key.startsWith(LS.cache) && Object.keys(store).some(p => e.key === LS.cache + p)) { const p = e.key.slice(LS.cache.length); store[p] = fromCache(p); render(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) loadAll(); });
+setInterval(() => { if (!document.hidden) loadAll(); }, 60000);
+window.refresh = loadAll;   // 다이어리 「자료」 탭이 열릴 때 부른다
+loadAll().then(() => { if (new URLSearchParams(location.search).has('print')) setTimeout(print, 400); });
+</script>
+</body>
+</html>
