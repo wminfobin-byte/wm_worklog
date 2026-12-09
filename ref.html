@@ -21,6 +21,8 @@ body.embed{background:transparent}
 .sync{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:6px}
 .sync i{width:7px;height:7px;border-radius:50%;background:var(--faint)}
 .sync.ok i{background:var(--ok)}.sync.err i{background:var(--red)}
+.addr{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:6px}
+.addr a{color:var(--blue)}.btn.sm{padding:1px 8px;font-size:12px;border-radius:6px}
 .btns{margin-left:auto;display:flex;gap:6px}
 .btn{border:1px solid var(--line2);background:#fff;border-radius:8px;padding:5px 11px;font:inherit;cursor:pointer}
 .btn:hover{background:var(--hover)}.btn.pri{background:var(--blue);color:#fff;border-color:var(--blue)}
@@ -88,6 +90,7 @@ td .s{color:var(--sub);font-size:12.5px}
   <div class="top-in">
     <h1>업무 자료</h1>
     <span class="sync" id="sync"><i></i><span>불러오는 중</span></span>
+    <span class="addr">주소 <a href="https://wminfobin-byte.github.io/wm_worklog/ref.html" target="_blank" rel="noopener">wminfobin-byte.github.io/wm_worklog/ref.html</a> <button class="btn sm" id="copyAddr">복사</button></span>
     <div class="btns">
       <button class="btn" id="reload">새로고침</button>
       <button class="btn" id="openNew" title="새 창에서 크게 보기">새 창</button>
@@ -260,6 +263,11 @@ function show(p) {
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => show(b.dataset.p));
 document.addEventListener('click', e => { const a = e.target.closest('[data-go]'); if (a) { e.preventDefault(); show(a.dataset.go); } });
 $('reload').onclick = loadAll;
+$('copyAddr').onclick = async () => {
+  const u = 'https://wminfobin-byte.github.io/wm_worklog/ref.html';
+  try { await navigator.clipboard.writeText(u); } catch { prompt('주소를 복사하세요', u); return; }
+  $('copyAddr').textContent = '복사됨'; setTimeout(() => $('copyAddr').textContent = '복사', 1500);
+};
 $('pdf').onclick = () => { if (EMBED) { open('ref.html?print=1', '_blank'); return; } print(); };
 $('openNew').onclick = () => open('ref.html', '_blank');
 if (EMBED) $('openNew').hidden = false;
