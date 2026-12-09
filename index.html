@@ -231,6 +231,18 @@ aside{overflow-y:auto}
 .pj-tag i{width:7px;height:7px;border-radius:2px;display:inline-block}
 .txt.editable{cursor:text}
 .item.editing{background:var(--hover);padding:10px;margin:4px -8px}
+/* 데이터 요청 (2026-12-09) */
+.rq-sum{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px}
+.rq-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:12px 16px;min-width:130px}
+.rq-card .k{font-size:12px;color:var(--sub)}
+.rq-card b{display:block;font-size:22px;letter-spacing:-.02em;margin-top:2px}
+.rq-who{display:flex;flex-direction:column;gap:5px;margin-top:4px}
+.rq-who div{display:flex;align-items:center;gap:8px;font-size:13px}
+.rq-who span.bar{height:10px;background:var(--blue);border-radius:3px;opacity:.75}
+.rq-who b{display:inline;font-size:13px;margin:0}
+.rq-hint{font-size:12px;color:var(--sub);margin-top:6px}
+.rq-res{font-size:12px;color:var(--ink2);margin-top:3px;word-break:break-all}
+.te-row .inp.w{flex:1;min-width:220px}
 .item.editing::before{display:none}
 .te-text{width:100%;height:36px;background:#fff;font-size:14px}
 .te-row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:8px;font-size:12px;color:var(--sub)}
@@ -353,12 +365,14 @@ aside{overflow-y:auto}
   <div class="nav-g">관리</div>
   <button class="nav" data-tab="proj">프로젝트<kbd>4</kbd></button>
   <button class="nav" data-tab="meet">회의록<kbd>5</kbd></button>
+  <button class="nav" data-tab="req">데이터 요청<span class="cnt" id="ncReq"></span><kbd>6</kbd></button>
   <div class="nav-g">보고</div>
-  <button class="nav" data-tab="review">데일리 리뷰<kbd>6</kbd></button>
+  <button class="nav" data-tab="review">데일리 리뷰<kbd>7</kbd></button>
+  <button class="nav" data-tab="docs">업무 자료<kbd>8</kbd></button>
   <div class="nav-g">진행 중인 프로젝트</div>
   <div id="sideProj"></div>
   <div class="side-foot">
-    <button class="nav" data-tab="setup">설정<kbd>7</kbd></button>
+    <button class="nav" data-tab="setup">설정<kbd>9</kbd></button>
     <div class="sync" id="sync"><i></i><span>연결 전</span></div>
     <div id="whoami"></div>
   </div>
@@ -388,6 +402,7 @@ aside{overflow-y:auto}
           <button data-k="todo">할 일</button>
           <button data-k="event">일정</button>
           <button data-k="change">변경</button>
+          <button data-k="req">요청</button>
         </div>
         <input class="cap-in" id="capIn" autocomplete="off">
       </div>
@@ -413,6 +428,10 @@ aside{overflow-y:auto}
         <div class="sh-part">
           <div class="sec-h"><h2>생각 메모</h2><span class="n" id="mmN"></span></div>
           <div id="mmList"></div>
+        </div>
+        <div class="sh-part">
+          <div class="sec-h"><h2>데이터 요청</h2><span class="n" id="rqN"></span></div>
+          <div id="rqToday"></div>
         </div>
       </div>
     </div>
@@ -466,6 +485,21 @@ aside{overflow-y:auto}
     <div id="mtList"></div>
   </section>
 
+  <!-- 데이터 요청 대장 -->
+  <section id="tab-req" class="hide">
+    <div class="cal-bar">
+      <h2 id="rqTitle"></h2>
+      <div class="dnav" style="margin-left:auto">
+        <button class="ibtn" id="rqPrev" title="이전 달">‹</button>
+        <button class="btn" id="rqNow">이번 달</button>
+        <button class="ibtn" id="rqNext" title="다음 달">›</button>
+      </div>
+    </div>
+    <div class="rq-sum" id="rqSum"></div>
+    <div class="sec"><div class="sec-h"><h2>진행 중</h2><span class="n" id="rqOpenN"></span><span class="n act">오늘 탭에서 <kbd>/</kbd> 누르고 「요청」으로 바로 적을 수 있습니다</span></div><div id="rqOpen"></div></div>
+    <div class="sec"><div class="sec-h"><h2 id="rqMonthH">이 달 요청</h2><span class="n" id="rqMonthN"></span></div><div id="rqMonth"></div></div>
+  </section>
+
   <!-- 데일리 리뷰 -->
   <section id="tab-review" class="hide">
     <dl class="rv-meta">
@@ -488,6 +522,11 @@ aside{overflow-y:auto}
   </section>
 
   <!-- 설정 -->
+  <!-- 업무 자료: ref.html(데이터 요청 대장·자동화 효과·자동화 지도)을 그대로 넣는다. 같은 데이터 레포를 읽으므로 따로 맞출 필요 없음 -->
+  <section id="tab-docs" class="hide">
+    <iframe id="refFrame" title="업무 자료" style="width:100%;height:calc(100vh - 40px);border:0;display:block"></iframe>
+  </section>
+
   <section id="tab-setup" class="hide">
     <div class="panel">
       <h3>GitHub 연결</h3>
@@ -518,7 +557,9 @@ aside{overflow-y:auto}
   <button data-tab="cal">캘린더</button>
   <button data-tab="proj">프로젝트</button>
   <button data-tab="meet">회의록</button>
+  <button data-tab="req">요청</button>
   <button data-tab="review">리뷰</button>
+  <button data-tab="docs">자료</button>
   <button data-tab="setup">설정</button>
 </nav>
 <div class="toast" id="toast"></div>
@@ -588,7 +629,7 @@ function mergeDoc(local, remote) {
 }
 
 const docs = {};   // path → { data, sha, dirty }
-const blank = path => path === 'holidays.json' ? { items: {} } : (path === 'todos.json' || path === 'projects.json') ? { items: [] } : { date: path.slice(5, 15), changes: [], events: [], memos: [], meetings: [], review: null };
+const blank = path => path === 'holidays.json' ? { items: {} } : (path === 'todos.json' || path === 'projects.json' || path === 'requests.json') ? { items: [] } : { date: path.slice(5, 15), changes: [], events: [], memos: [], meetings: [], review: null };
 function cacheGet(path) { try { return JSON.parse(localStorage.getItem(LS.cache + path)); } catch { return null; } }
 function cacheSet(path) { localStorage.setItem(LS.cache + path, JSON.stringify(docs[path])); }
 
@@ -635,13 +676,14 @@ const live = arr => (arr || []).filter(x => !x.del);
 const findIn = (arr, id) => (arr || []).find(x => x.id === id);
 
 // ───────── 탭 ─────────
-const TABS = ['today', 'week', 'cal', 'proj', 'meet', 'review', 'setup'];
+const TABS = ['today', 'week', 'cal', 'proj', 'meet', 'req', 'review', 'docs', 'setup'];
 let tab = 'today', editTd = null;
 function setTab(t) {
   tab = t;
   document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   for (const k of TABS) $('tab-' + k).classList.toggle('hide', k !== t);
   editTd = null;
+  if (t === 'docs') { const f = $('refFrame'); if (!f.getAttribute('src')) f.src = 'ref.html?embed=1'; else try { f.contentWindow.refresh?.(); } catch {} }
   render();
 }
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => setTab(b.dataset.tab));
@@ -653,6 +695,7 @@ const CAP = {
   todo: { ph: '할 일을 적으세요', opts: () => `${projSel('oProj', '')}${catSel('oCat')}<label>마감 <input type="date" id="oDue"></label>` },
   event: { ph: '일정 (예: 분배 회의)', opts: () => `<label>시작 <input type="time" id="oTime"></label><label>장소 <input id="oPlace" style="width:120px"></label>` },
   change: { ph: '분배 제도, 그룹 구성, 프로모션, 단가처럼 성과를 읽을 때 알아야 하는 변화', opts: () => '' },
+  req: { ph: '받은 데이터 요청 (예: 11월 센터별 취소율 뽑아 주세요)', opts: () => `<label>요청자 <input id="oFrom" list="rqFromList" style="width:120px" placeholder="예: 박하늘 팀장"></label><label>기한 <input type="date" id="oRqDue"></label>` },
 };
 const catSel = (id, none) => `<select id="${id}">${none ? '<option value="">분류 없음</option>' : ''}${CATS.map(c => `<option${!none && c === (localStorage.getItem('wl.lastCat') || 'DB 분배') ? ' selected' : ''}>${c}</option>`).join('')}</select>`;
 function setCap(k) {
@@ -673,6 +716,7 @@ function capSave() {
   if (capK === 'todo') { localStorage.setItem('wl.lastCat', v('oCat')); todos().items.push({ id: uid(), u, text, cat: v('oCat'), project: v('oProj'), due: v('oDue') || cur, start: v('oDue') && v('oDue') > cur ? v('oDue') : cur, done: false, created: cur }); touch('todos.json'); }
   if (capK === 'event') { day().events.push({ id: uid(), u, start: v('oTime'), title: text, place: v('oPlace') }); touch(dp()); }
   if (capK === 'change') { (day().changes ||= []).push({ id: uid(), u, text }); touch(dp()); }
+  if (capK === 'req') { docs['requests.json'] ||= { data: blank('requests.json'), sha: null, dirty: false }; reqs().items.push({ id: uid(), u, date: cur, from: v('oFrom').trim(), text, due: v('oRqDue'), status: 'open', basis: '', result: '', doneAt: '', repeat: false }); touch('requests.json'); toast('요청을 적었습니다. 처리하면 체크하고 기준과 결과 위치를 남기세요'); }
   $('capIn').value = ''; setCap(capK); render(); $('capIn').focus();
 }
 
@@ -683,7 +727,7 @@ const empty = t => `<div class="empty">${t}</div>`;
 function renderHead() {
   const d = new Date(cur + 'T00:00:00'), t = todayStr();
   // 캘린더, 프로젝트, 설정은 자기 머리를 쓴다
-  $('head').classList.toggle('hide', ['cal', 'proj', 'setup'].includes(tab));
+  $('head').classList.toggle('hide', ['cal', 'proj', 'req', 'docs', 'setup'].includes(tab));
   $('whoami').textContent = cfg.name;
   $('todayBtn').textContent = tab === 'week' ? '이번 주' : '오늘';
   if (tab === 'week') {
@@ -706,7 +750,9 @@ function render() {
   $('tdSum').classList.toggle('hide', tab !== 'today' && tab !== 'week');
   if (!docs[dp()] || !docs['todos.json']) return;
   renderSideProj();
-  if (tab === 'today') { renderStats(); renderChanges(); renderEvents(); renderTodos(); renderMemos(); }
+  $('ncReq').textContent = live(reqs().items).filter(x => x.status !== 'done').length || '';
+  if (tab === 'today') { renderStats(); renderChanges(); renderEvents(); renderTodos(); renderMemos(); renderReqToday(); }
+  if (tab === 'req') renderReqTab();
   if (tab === 'week') renderWeek();
   if (tab === 'proj') renderProj();
   if (tab === 'cal') renderCal();
@@ -1107,10 +1153,118 @@ document.addEventListener('input', e => {
   m.u = Date.now(); touch(dp());
 });
 
+// ───────── 데이터 요청 대장 (requests.json, 2026-12-09) ─────────
+// 그때그때 받는 데이터 요청을 기억 대신 기록으로 남긴다. 같은 요청이 반복되면 정기 보고나 대시보드 후보.
+// { items: [{ id, u, date(받은 날), from(요청자), text, due(기한), status: 'open'|'done', basis(기준), result(결과 위치), doneAt, repeat(정기 후보) }] }
+const reqs = () => docs['requests.json']?.data || { items: [] };
+let editRq = null, rqMon = todayStr().slice(0, 7);
+const shiftMon = (s, n) => { const [y, m] = s.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
+document.body.insertAdjacentHTML('beforeend', '<datalist id="rqFromList"></datalist>');
+function fillFroms() { $('rqFromList').innerHTML = [...new Set(live(reqs().items).map(x => x.from).filter(Boolean))].map(f => `<option value="${esc(f)}">`).join(''); }
+function reqRow(x, ref) {
+  if (editRq === x.id) return reqEditor(x);
+  const done = x.status === 'done', late = !done && x.due && x.due < ref;
+  const meta = (x.from ? `<span class="due"><b>${esc(x.from)}</b></span>` : '') + `<span class="due">${md(x.date)} 받음</span>`
+    + (x.due && !done ? `<span class="due ${late ? 'late' : ''}">${late ? '기한 지남 ' : '기한 '}${md(x.due)}</span>` : '')
+    + (done && x.doneAt ? `<span class="due">${md(x.doneAt.slice(0, 10))} 처리</span>` : '')
+    + (x.repeat ? '<span class="tag-rv">정기 후보</span>' : '');
+  const res = done && (x.basis || x.result) ? `<div class="rq-res">${x.basis ? '기준: ' + esc(x.basis) : ''}${x.basis && x.result ? ' / ' : ''}${x.result ? '결과: ' + esc(x.result) : ''}</div>` : '';
+  return `<div class="item"><input type="checkbox" class="ck" data-rq-ck="${x.id}" ${done ? 'checked' : ''} title="${done ? '진행 중으로 되돌리기' : '처리 완료 (기준과 결과 위치를 적습니다)'}">
+    <div class="body"><div class="txt editable" data-edit-rq="${x.id}" title="눌러서 고치기"${done ? ' style="color:var(--sub)"' : ''}>${esc(x.text)}</div><div class="meta">${meta}</div>${res}</div>
+    <div class="tools"><button class="x" data-edit-rq="${x.id}">고치기</button><button class="x" data-del-rq="${x.id}">삭제</button></div></div>`;
+}
+function reqEditor(x) {
+  const done = x.status === 'done';
+  return `<div class="item editing" data-re="${x.id}"><div class="body">
+    <input class="inp te-text" data-rf="text" value="${esc(x.text)}" placeholder="요청 내용">
+    <div class="te-row">
+      <label>요청자 <input class="inp" data-rf="from" list="rqFromList" value="${esc(x.from || '')}" style="width:130px"></label>
+      <label>받은 날 <input type="date" class="inp" data-rf="date" value="${esc(x.date || '')}"></label>
+      <label>기한 <input type="date" class="inp" data-rf="due" value="${esc(x.due || '')}"></label>
+      <label><input type="checkbox" data-rf="repeat" ${x.repeat ? 'checked' : ''}> 정기 후보 (자주 오는 요청)</label>
+    </div>
+    <div class="te-row"><label style="flex:1">기준 <input class="inp w" data-rf="basis" value="${esc(x.basis || '')}" placeholder="기간, 대상, 제외 조건 (예: 11/1~11/30 분배일 기준, 톡이즈, 재콜 제외)"></label></div>
+    <div class="te-row"><label style="flex:1">결과 위치 <input class="inp w" data-rf="result" value="${esc(x.result || '')}" placeholder="파일 경로나 보낸 곳 (예: 공용폴더 …\\11월 취소율.xlsx, 메터모스트 DM)"></label></div>
+    <div class="te-row"><span style="margin-left:auto;display:flex;gap:6px"><button class="btn" data-re-cancel="1">취소</button>${done ? `<button class="btn pri" data-re-save="${x.id}">저장</button>` : `<button class="btn" data-re-save="${x.id}">저장</button><button class="btn pri" data-re-save="${x.id}" data-re-done="1">처리 완료</button>`}</span></div>
+  </div></div>`;
+}
+function saveReqEdit(id, done) {
+  const row = document.querySelector(`[data-re="${id}"]`), x = findIn(reqs().items, id);
+  if (!row || !x) return;
+  const f = k => row.querySelector(`[data-rf="${k}"]`);
+  const text = f('text').value.trim(); if (!text) return toast('요청 내용이 비어 있습니다');
+  Object.assign(x, { text, from: f('from').value.trim(), date: f('date').value || x.date, due: f('due').value, repeat: f('repeat').checked, basis: f('basis').value.trim(), result: f('result').value.trim(), u: Date.now() });
+  if (done && x.status !== 'done') { x.status = 'done'; x.doneAt = (tab === 'today' ? cur : todayStr()) + 'T' + nowHM(); }
+  editRq = null; touch('requests.json'); render(); toast(done ? '처리 완료로 적었습니다' : '고쳤습니다');
+}
+function renderReqToday() {
+  fillFroms();
+  const all = live(reqs().items);
+  const open = all.filter(x => x.status !== 'done' && (!x.date || x.date <= cur)).sort((a, b) => (a.due || '9').localeCompare(b.due || '9') || (a.date || '').localeCompare(b.date || ''));
+  const done = all.filter(x => x.status === 'done' && x.doneAt?.slice(0, 10) === cur);
+  $('rqN').textContent = open.length ? `${open.length}건 진행 중` : '';
+  let h = open.map(x => reqRow(x, cur)).join('');
+  if (done.length) h += `<div class="group-l">오늘 처리</div>` + done.map(x => reqRow(x, cur)).join('');
+  $('rqToday').innerHTML = h || empty('받은 요청이 없습니다. 위 빠른 입력에서 「요청」을 골라 적으세요');
+}
+function renderReqTab() {
+  fillFroms();
+  const [y, m] = rqMon.split('-').map(Number), t = todayStr();
+  $('rqTitle').textContent = `${y}년 ${m}월 데이터 요청`;
+  const all = live(reqs().items);
+  const mon = all.filter(x => (x.date || '').startsWith(rqMon));
+  const doneMon = all.filter(x => x.status === 'done' && (x.doneAt || '').startsWith(rqMon)).sort((a, b) => b.doneAt.localeCompare(a.doneAt));
+  const open = all.filter(x => x.status !== 'done').sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
+  const days = doneMon.filter(x => x.date).map(x => Math.max(0, Math.round((new Date(x.doneAt.slice(0, 10) + 'T00:00:00') - new Date(x.date + 'T00:00:00')) / 864e5)));
+  const avg = days.length ? days.reduce((a, b) => a + b, 0) / days.length : null;
+  const by = {}; for (const x of mon) { const k = x.from || '(요청자 없음)'; by[k] = (by[k] || 0) + 1; }
+  const who = Object.entries(by).sort((a, b) => b[1] - a[1]), top = who[0]?.[1] || 1;
+  const rep = all.filter(x => x.repeat);
+  $('rqSum').innerHTML = `
+    <div class="rq-card"><div class="k">받은 요청</div><b>${mon.length}건</b></div>
+    <div class="rq-card"><div class="k">처리</div><b>${doneMon.length}건</b></div>
+    <div class="rq-card"><div class="k">받고 처리까지</div><b>${avg == null ? '-' : avg < 0.5 ? '당일' : `평균 ${avg.toFixed(1)}일`}</b></div>
+    <div class="rq-card" style="flex:1;min-width:260px"><div class="k">요청자별 (받은 달 기준)</div>
+      <div class="rq-who">${who.length ? who.map(([k, n]) => `<div><span style="width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(k)}</span><span class="bar" style="width:${Math.max(4, Math.round(n / top * 160))}px"></span><b>${n}건</b></div>`).join('') : '<span class="rq-hint">이 달에 받은 요청이 없습니다</span>'}</div>
+      ${rep.length ? `<div class="rq-hint">정기 후보 ${rep.length}건: ${rep.map(x => esc(x.text)).join(', ')}</div>` : who.some(([, n]) => n >= 3) ? '<div class="rq-hint">한 사람이 세 번 넘게 요청했다면 정기 보고나 대시보드로 만들 후보입니다</div>' : ''}
+    </div>`;
+  $('rqOpenN').textContent = open.length ? `${open.length}건` : '';
+  $('rqOpen').innerHTML = open.length ? open.map(x => reqRow(x, t)).join('') : empty('진행 중인 요청이 없습니다');
+  $('rqMonthH').textContent = `${m}월에 처리한 요청`;
+  $('rqMonthN').textContent = doneMon.length ? `${doneMon.length}건` : '';
+  $('rqMonth').innerHTML = doneMon.length ? doneMon.map(x => reqRow(x, t)).join('') : empty('이 달에 처리한 요청이 없습니다');
+}
+$('rqPrev').onclick = () => { rqMon = shiftMon(rqMon, -1); render(); };
+$('rqNext').onclick = () => { rqMon = shiftMon(rqMon, 1); render(); };
+$('rqNow').onclick = () => { rqMon = todayStr().slice(0, 7); render(); };
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-edit-rq],[data-del-rq],[data-re-save],[data-re-cancel]');
+  if (!el) return;
+  const D = el.dataset;
+  if (D.editRq) { editRq = D.editRq; render(); document.querySelector('[data-re] .te-text')?.focus(); }
+  if (D.delRq && confirm('이 요청을 지울까요?')) { mark(findIn(reqs().items, D.delRq)); touch('requests.json'); render(); }
+  if (D.reSave) saveReqEdit(D.reSave, !!D.reDone);
+  if (D.reCancel) { editRq = null; render(); }
+});
+document.addEventListener('change', e => {
+  const id = e.target.dataset?.rqCk; if (!id) return;
+  const x = findIn(reqs().items, id); if (!x) return;
+  if (x.status === 'done') { x.status = 'open'; x.doneAt = ''; x.u = Date.now(); touch('requests.json'); render(); return; }
+  e.target.checked = false; editRq = id; render();
+  document.querySelector('[data-re] [data-rf="basis"]')?.focus();
+  toast('기준과 결과 위치를 적고 「처리 완료」를 누르세요');
+});
+document.addEventListener('keydown', e => {
+  const row = e.target.closest?.('[data-re]'); if (!row) return;
+  if (e.key === 'Enter' && !e.isComposing && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') { e.preventDefault(); saveReqEdit(row.dataset.re, false); }
+  if (e.key === 'Escape') { editRq = null; render(); }
+}, true);
+
 // ───────── 데일리 리뷰 ─────────
 const subject = () => `[Daily review] ${cur.replace(/-/g, '_')}_세일즈마케팅실_${cfg.name}`;
 const LETTER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const PH = '(마감 성과 캡처와 분석이 들어갈 자리)';
+const reqLines = () => { const r = live(reqs().items).filter(x => x.status === 'done' && x.doneAt?.slice(0, 10) === cur); return r.length ? ['2) 데이터 요청 처리', ...r.map(x => `- ${x.from ? x.from + ' 요청, ' : ''}${x.text}`), ''] : ['']; };
 function buildReview() {
   const d = day(), all = live(todos().items);
   const doneToday = all.filter(x => x.done && x.doneAt?.slice(0, 10) === cur);
@@ -1137,12 +1291,14 @@ function buildReview() {
   if (ch.length) { L.push('[오늘 바뀐 것]'); for (const x of ch) L.push(`- ${x.text}`); L.push(''); }
   L.push('A. 마감 성과 리뷰', PH, '', ...block('성과분석', 1), '',
     '2. DB 분배', '', '1) DB 분배 계획 및 실행', ...block('DB 분배', 0, '   '), '',
-    '3. 성과 정제', '', '1) 일일 마감성과 정제', '', '',
+    '3. 성과 정제', '', '1) 일일 마감성과 정제', '', ...reqLines(), '',
     '4. AI 활용 리소스 개선', '', ...block('리소스 개선'), '');
   if (loose.length) { L.push('(분류 없이 남긴 기록: 들어갈 칸으로 옮겨 주세요)'); for (const s of loose) L.push(s.startsWith('>') ? s : `- ${s}`); L.push('', ''); }
   L.push('5. 진행 예정', '');
   for (const x of open) L.push(`- ${x.text}${x.due ? ` (${oneDay(x) ? '' : '~'}${md(x.due)})` : ''}`);
-  if (!open.length) L.push('- ');
+  const rqOpen = live(reqs().items).filter(x => x.status !== 'done');
+  for (const x of rqOpen) L.push(`- ${x.from ? x.from + ' 요청, ' : ''}${x.text}${x.due ? ` (~${md(x.due)})` : ''}`);
+  if (!open.length && !rqOpen.length) L.push('- ');
   L.push('', '', '이상입니다. 감사합니다.', `${cfg.name} 드림`);
   return L.join('\n').replace(/\n{4,}/g, '\n\n\n');
 }
@@ -1310,7 +1466,7 @@ $('cfForget').onclick = () => { if (!confirm('이 기기에서 토큰을 지울�
 // ───────── 날짜 이동, 단축키 ─────────
 async function openDay(s) {
   cur = s; render();
-  await Promise.all([load('todos.json'), load(dayPath(s)), docs['holidays.json']?.sha ? null : load('holidays.json'), docs['projects.json']?.sha || docs['projects.json']?.dirty ? null : load('projects.json')]);
+  await Promise.all([load('todos.json'), load(dayPath(s)), docs['holidays.json']?.sha ? null : load('holidays.json'), docs['projects.json']?.sha || docs['projects.json']?.dirty ? null : load('projects.json'), docs['requests.json']?.sha || docs['requests.json']?.dirty ? null : load('requests.json')]);
   render();
 }
 $('dateInp').onchange = e => e.target.value && openDay(e.target.value);
@@ -1321,15 +1477,16 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { document.activeElement.blur(); return; }
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
   if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
-  const tabs = { 1: 'today', 2: 'week', 3: 'cal', 4: 'proj', 5: 'meet', 6: 'review', 7: 'setup' };
+  const tabs = { 1: 'today', 2: 'week', 3: 'cal', 4: 'proj', 5: 'meet', 6: 'req', 7: 'review', 8: 'docs', 9: 'setup' };
   if (tabs[e.key]) { e.preventDefault(); setTab(tabs[e.key]); }
   if (e.key === '/') { e.preventDefault(); if (tab !== 'today') setTab('today'); $('capIn').focus(); }
   const step = tab === 'week' ? 7 : 1;
+  if (tab === 'req' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { rqMon = shiftMon(rqMon, e.key === 'ArrowLeft' ? -1 : 1); render(); return; }
   if (e.key === 'ArrowLeft' && tab !== 'proj') { if (tab === 'cal') moveMonth(-1); else openDay(addDays(cur, -step)); }
   if (e.key === 'ArrowRight' && tab !== 'proj') { if (tab === 'cal') moveMonth(1); else openDay(addDays(cur, step)); }
   if (e.key === 't') openDay(todayStr());
 });
-window.addEventListener('focus', () => { for (const p of [dp(), 'todos.json', 'projects.json']) if (!docs[p]?.dirty) load(p).then(render); });
+window.addEventListener('focus', () => { for (const p of [dp(), 'todos.json', 'projects.json', 'requests.json']) if (!docs[p]?.dirty) load(p).then(render); });
 window.addEventListener('beforeunload', e => { if (Object.values(docs).some(d => d.dirty)) { e.preventDefault(); e.returnValue = ''; } });
 
 setCap('memo');
