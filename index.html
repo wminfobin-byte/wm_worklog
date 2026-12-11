@@ -99,6 +99,8 @@ input[type=date].dpick{height:32px;border:0;border-radius:8px;padding:0 10px;bac
 .t-time{width:46px;flex-shrink:0;color:var(--blue);font-size:12.5px;font-weight:600;padding-top:1px}
 .cat{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--sub);margin-right:8px;white-space:nowrap}
 .cat i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.txt .t-time{display:inline-block;width:auto;margin-right:6px;padding:0}
+a.due{text-decoration:underline}
 .due{font-size:11.5px;color:var(--sub);white-space:nowrap;margin-right:8px}
 .due.late{color:var(--acc);font-weight:600}
 /* 체크: 미리 알림 앱처럼 동그라미 */
@@ -182,6 +184,7 @@ input[type=date].dpick{height:32px;border:0;border-radius:8px;padding:0 10px;bac
 .area{width:100%;border:0;border-radius:10px;padding:10px 12px;background:var(--hover);resize:vertical;line-height:1.6;outline:0}
 .area:focus,.inp:focus{box-shadow:0 0 0 3px rgba(31,56,100,.25);background:#fff}
 .inp{height:34px;border:0;border-radius:9px;padding:0 11px;background:var(--hover);outline:0;min-width:0}
+.tsel{display:inline-flex;gap:4px;align-items:center}.tsel .inp{padding:0 6px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .newmeet{display:grid;grid-template-columns:96px 1fr 1fr 130px auto;gap:8px;align-items:center;background:var(--panel);box-shadow:var(--sh);border-radius:var(--r);padding:10px;margin-bottom:18px}
 .newmeet .room{grid-column:1/-1;font-size:12px;color:var(--sub);padding:0 2px}
@@ -475,7 +478,7 @@ aside{overflow-y:auto}
   <!-- 회의록 -->
   <section id="tab-meet" class="hide">
     <div class="newmeet">
-      <input type="time" class="inp" id="mtStart">
+      <span id="mtStart"></span>
       <input class="inp t" id="mtTitle" placeholder="회의 제목">
       <input class="inp" id="mtPeople" placeholder="참석자 (쉼표로 구분)">
       <select class="inp" id="mtCat"></select>
@@ -567,8 +570,8 @@ aside{overflow-y:auto}
 <script>
 'use strict';
 // ───────── 설정 ─────────
-const CATS = ['성과분석', 'DB 분배', '리소스 개선', '일반'];
-const CAT_COLOR = ['var(--c0)', 'var(--c1)', 'var(--c2)', 'var(--c3)'];
+const CATS = ['성과분석', 'DB 분배', '리소스 개선', 'CMS 개발·개선', '일반'];
+const CAT_COLOR = ['var(--c0)', 'var(--c1)', 'var(--c2)', '#7A5AA6', 'var(--c3)'];
 const LS = { cfg: 'wl.cfg', cache: 'wl.cache.' };
 const cfg = Object.assign({ repo: 'wminfobin-byte/wm_worklog_data', token: '', name: '정보빈' }, JSON.parse(localStorage.getItem(LS.cfg) || '{}'));
 const saveCfg = () => localStorage.setItem(LS.cfg, JSON.stringify(cfg));
@@ -689,11 +692,17 @@ function setTab(t) {
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => setTab(b.dataset.tab));
 
 // ───────── 빠른 입력 ─────────
+// 시각은 시·분(5분 단위) 두 칸으로 고른다(2026-12-10 사용자 요청, 초 없이)
+const HH = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0')), MM5 = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '0'));
+const timeSel = (id, cls = '', val = '') => { const [vh = '', vm = '00'] = String(val || '').split(':'); return `<span class="tsel" id="${id}"><select class="${cls}" data-h><option value="">시</option>${HH.map(h => `<option value="${h}"${h === vh ? ' selected' : ''}>${h}시</option>`).join('')}</select><select class="${cls}" data-m>${(MM5.includes(vm) || !/^\d\d$/.test(vm) ? MM5 : [...MM5, vm].sort()).map(m => `<option value="${m}"${m === vm ? ' selected' : ''}>${m}분</option>`).join('')}</select></span>`; };
+const tval = id => { const w = $(id), h = w?.querySelector('[data-h]')?.value; return h ? `${h}:${w.querySelector('[data-m]').value}` : ''; };
+const tset = (id, s = '') => { const w = $(id); if (!w) return; const [h = '', m = '00'] = s.split(':'); w.querySelector('[data-h]').value = h; w.querySelector('[data-m]').value = MM5.includes(m) ? m : '00'; };
+$('mtStart').outerHTML = timeSel('mtStart', 'inp');
 let capK = 'memo';
 const CAP = {
   memo: { ph: '생각, 해석, 제안을 적으세요', opts: () => `<label><input type="checkbox" id="oRv"> 데일리 리뷰에 넣기</label>${catSel('oCat', true)}` },
-  todo: { ph: '할 일을 적으세요', opts: () => `${projSel('oProj', '')}${catSel('oCat')}<label>마감 <input type="date" id="oDue"></label>` },
-  event: { ph: '일정 (예: 분배 회의)', opts: () => `<label>시작 <input type="time" id="oTime"></label><label>장소 <input id="oPlace" style="width:120px"></label>` },
+  todo: { ph: '할 일을 적으세요', opts: () => `${projSel('oProj', '')}${catSel('oCat')}<label>마감 <input type="date" id="oDue"></label><label>시각 ${timeSel('oTdTime')}</label>` },
+  event: { ph: '일정 (예: 분배 회의)', opts: () => `<label>시작 ${timeSel('oTime')}</label><label>장소 <input id="oPlace" style="width:120px"></label>` },
   change: { ph: '분배 제도, 그룹 구성, 프로모션, 단가처럼 성과를 읽을 때 알아야 하는 변화', opts: () => '' },
   req: { ph: '받은 데이터 요청 (예: 11월 센터별 취소율 뽑아 주세요)', opts: () => `<label>요청자 <input id="oFrom" list="rqFromList" style="width:120px" placeholder="예: 박하늘 팀장"></label><label>기한 <input type="date" id="oRqDue"></label>` },
 };
@@ -713,8 +722,8 @@ function capSave() {
   const text = $('capIn').value.trim(); if (!text) return;
   const u = Date.now(), v = id => $(id)?.value || '';
   if (capK === 'memo') { day().memos.push({ id: uid(), u, at: nowHM(), text, cat: v('oCat'), inReview: !!$('oRv')?.checked }); touch(dp()); }
-  if (capK === 'todo') { localStorage.setItem('wl.lastCat', v('oCat')); todos().items.push({ id: uid(), u, text, cat: v('oCat'), project: v('oProj'), due: v('oDue') || cur, start: v('oDue') && v('oDue') > cur ? v('oDue') : cur, done: false, created: cur }); touch('todos.json'); }
-  if (capK === 'event') { day().events.push({ id: uid(), u, start: v('oTime'), title: text, place: v('oPlace') }); touch(dp()); }
+  if (capK === 'todo') { localStorage.setItem('wl.lastCat', v('oCat')); todos().items.push({ id: uid(), u, text, cat: v('oCat'), project: v('oProj'), due: v('oDue') || cur, start: v('oDue') && v('oDue') > cur ? v('oDue') : cur, time: tval('oTdTime'), done: false, created: cur }); touch('todos.json'); }
+  if (capK === 'event') { day().events.push({ id: uid(), u, start: tval('oTime'), title: text, place: v('oPlace') }); touch(dp()); }
   if (capK === 'change') { (day().changes ||= []).push({ id: uid(), u, text }); touch(dp()); }
   if (capK === 'req') { docs['requests.json'] ||= { data: blank('requests.json'), sha: null, dirty: false }; reqs().items.push({ id: uid(), u, date: cur, from: v('oFrom').trim(), text, due: v('oRqDue'), status: 'open', basis: '', result: '', doneAt: '', repeat: false }); touch('requests.json'); toast('요청을 적었습니다. 처리하면 체크하고 기준과 결과 위치를 남기세요'); }
   $('capIn').value = ''; setCap(capK); render(); $('capIn').focus();
@@ -762,7 +771,7 @@ function render() {
 }
 // 숫자 칸 대신 제목 아래 한 줄 (2026-12-03 개편)
 function renderStats() {
-  const all = live(todos().items), open = all.filter(x => !x.done && (!x.start || x.start <= cur));
+  const all = live(todos().items), open = all.filter(x => !x.done && x.kind !== 'wait' && (!x.start || x.start <= cur));
   const late = open.filter(x => x.due && x.due < cur).length;
   const ev = live(day().events).length, done = all.filter(x => x.done && x.doneAt?.slice(0, 10) === cur).length;
   $('tdSum').innerHTML = [open.length ? `할 일 <b>${open.length}</b>건` : '할 일 없음',
@@ -821,9 +830,13 @@ function todoRow(x, opt = {}) {
   const ref = opt.ref || (tab === 'today' ? cur : todayStr());
   const late = !x.done && x.due && x.due < ref;
   const pj = !opt.noProj && projOf(x.project);
-  return `<div class="item ${x.done ? 'done' : ''}"><input type="checkbox" class="ck" data-td="${x.id}" ${x.done ? 'checked' : ''}>
-    <div class="body"><div class="txt editable" data-edit-td="${x.id}" title="눌러서 고치기">${esc(x.text)}</div>
-    <div class="meta">${pj ? projTag(pj) : ''}${catTag(x.cat)}${x.due ? `<span class="due ${late ? 'late' : ''}">${late ? '지남 ' : oneDay(x) ? '' : '~'}${md(x.due)}</span>` : ''}${x.start && x.start > ref && !x.done && !oneDay(x) ? `<span class="due">${md(x.start)}부터</span>` : ''}${x.from ? ` <span class="due">${esc(x.from)}</span>` : ''}</div></div>
+  const link = typeof x.src?.link === 'string' && x.src.link.startsWith('https://talk.brain-study.co.kr/') ? x.src.link : '';
+  const fromH = x.from ? (link ? ` <a class="due" href="${esc(link)}" target="_blank" rel="noopener">${esc(x.from)}</a>` : ` <span class="due">${esc(x.from)}</span>`) : '';
+  const ansH = x.kind === 'wait' && x.answer ? ` <span class="due">답: ${esc(x.answer)}</span>` : '';
+  const tip = x.quote ? `눌러서 고치기\n\n원문: ${x.quote}` : '눌러서 고치기';
+  return `<div class="item ${x.done ? 'done' : ''}"${x.quote ? ` title="${esc(x.quote)}"` : ''}><input type="checkbox" class="ck" data-td="${x.id}" ${x.done ? 'checked' : ''}>
+    <div class="body"><div class="txt editable" data-edit-td="${x.id}" title="${esc(tip)}">${x.time ? `<span class="t-time">${esc(x.time)}</span>` : ''}${esc(x.text)}</div>
+    <div class="meta">${pj ? projTag(pj) : ''}${catTag(x.cat)}${x.due ? `<span class="due ${late ? 'late' : ''}">${late ? '지남 ' : oneDay(x) ? '' : '~'}${md(x.due)}</span>` : ''}${x.start && x.start > ref && !x.done && !oneDay(x) ? `<span class="due">${md(x.start)}부터</span>` : ''}${fromH}${ansH}</div></div>
     <div class="tools"><button class="x" data-edit-td="${x.id}">고치기</button><button class="x" data-del-td="${x.id}">삭제</button></div></div>`;
 }
 // 할 일 고치기: 내용, 프로젝트, 분류, 시작일, 마감일
@@ -836,6 +849,7 @@ function todoEditor(x) {
         <label>분류 <select class="inp" data-tf="cat">${CATS.map(c => `<option${c === x.cat ? ' selected' : ''}>${c}</option>`).join('')}</select></label>
         <label>시작 <input type="date" class="inp" data-tf="start" value="${esc(x.start || '')}"></label>
         <label>마감 <input type="date" class="inp" data-tf="due" value="${esc(x.due || '')}"></label>
+        <label>시각 ${timeSel('teTime', 'inp', x.time)}</label>
         <span style="margin-left:auto;display:flex;gap:6px"><button class="btn" data-te-cancel="1">취소</button><button class="btn pri" data-te-save="${x.id}">저장</button></span>
       </div>
     </div></div>`;
@@ -845,18 +859,20 @@ function saveTodoEdit(id) {
   if (!row || !x) return;
   const v = k => row.querySelector(`[data-tf="${k}"]`).value;
   const text = v('text').trim(); if (!text) return toast('내용이 비어 있습니다');
-  Object.assign(x, { text, project: v('project'), cat: v('cat'), start: v('start'), due: v('due') || v('start'), u: Date.now() });   // 마감을 비우면 시작일과 같게
+  Object.assign(x, { text, project: v('project'), cat: v('cat'), start: v('start'), due: v('due') || v('start'), time: tval('teTime'), u: Date.now() });   // 마감을 비우면 시작일과 같게
   editTd = null; touch('todos.json'); render(); toast('고쳤습니다');
 }
 function renderTodos() {
   const all = live(todos().items);
-  const open = all.filter(x => !x.done && (!x.start || x.start <= cur)).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
+  const waits = all.filter(x => x.kind === 'wait' && !x.done);
+  const open = all.filter(x => !x.done && x.kind !== 'wait' && (!x.start || x.start <= cur)).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
   const late = open.filter(x => x.due && x.due < cur), rest = open.filter(x => !(x.due && x.due < cur));
   const done = all.filter(x => x.done && x.doneAt?.slice(0, 10) === cur);
   $('tdN').textContent = open.length ? `${open.length}건 남음` : '';
   let h = '';
   if (late.length) h += `<div class="group-l">마감 지남</div>` + late.map(todoRow).join('');
   if (rest.length) h += (late.length ? `<div class="group-l">진행</div>` : '') + rest.map(todoRow).join('');
+  if (waits.length) h += `<div class="group-l">답 기다리는 중</div>` + waits.map(todoRow).join('');
   if (done.length) h += `<div class="group-l">끝낸 일</div>` + done.map(todoRow).join('');
   $('tdList').innerHTML = h || empty('할 일이 없습니다');
 }
@@ -899,13 +915,13 @@ function projSel(id, val, attr = '') {
 }
 const pjTodos = id => live(todos().items).filter(x => (x.project || '') === id);
 let pjSel = localStorage.getItem('wl.pjSel') || '';
-function pjStat(id) { const a = pjTodos(id), d = a.filter(x => x.done).length; return { all: a.length, done: d, open: a.length - d, late: a.filter(x => !x.done && x.due && x.due < todayStr()).length }; }
+function pjStat(id) { const a = pjTodos(id).filter(x => x.kind !== 'wait' || x.done), d = a.filter(x => x.done).length; return { all: a.length, done: d, open: a.length - d, late: a.filter(x => !x.done && x.due && x.due < todayStr()).length }; }
 function renderSideProj() {
   const act = projects().filter(p => p.status !== 'done');
   $('sideProj').innerHTML = act.length ? act.map(p => { const s = pjStat(p.id);
     return `<button class="nav sp ${tab === 'proj' && pjSel === p.id ? 'on' : ''}" data-open-pj="${p.id}"><i style="background:${p.color}"></i><span class="nm">${esc(p.name)}</span><span class="cnt">${s.open || ''}</span></button>`; }).join('')
     : '<div class="side-empty">프로젝트 탭에서 만들 수 있어요</div>';
-  const open = live(todos().items).filter(x => !x.done && (!x.start || x.start <= todayStr())).length;
+  const open = live(todos().items).filter(x => !x.done && x.kind !== 'wait' && (!x.start || x.start <= todayStr())).length;
   $('ncToday').textContent = open || '';
 }
 function renderProj() {
@@ -915,7 +931,7 @@ function renderProj() {
   const row = p => { const s = pjStat(p.id), pct = s.all ? Math.round(s.done / s.all * 100) : 0;
     return `<div class="pj-row ${pjSel === p.id ? 'on' : ''}" data-pj="${p.id}"><i style="background:${p.color}"></i><div class="pj-b"><div class="pj-n">${esc(p.name)}</div>
       <div class="bar"><b style="width:${pct}%;background:${p.color}"></b></div><div class="pj-s">${s.done}/${s.all} 끝냄${s.late ? `, <span style="color:var(--red)">지남 ${s.late}</span>` : ''}</div></div></div>`; };
-  const none = pjTodos('').filter(x => !x.done).length;
+  const none = pjTodos('').filter(x => !x.done && x.kind !== 'wait').length;
   $('pjList').innerHTML = `<div class="pj-g">진행 중 ${act.length}</div>` + (act.map(row).join('') || '<div class="empty">진행 중인 프로젝트가 없습니다</div>') +
     `<div class="pj-row ${pjSel === '_none' ? 'on' : ''}" data-pj="_none"><i style="background:var(--line2)"></i><div class="pj-b"><div class="pj-n">프로젝트 없음</div><div class="pj-s">남은 할 일 ${none}</div></div></div>` +
     (fin.length ? `<div class="pj-g">끝낸 프로젝트 ${fin.length}</div>` + fin.map(row).join('') : '');
@@ -939,12 +955,13 @@ function renderProj() {
     <div class="capture pj-add"><input class="cap-in" id="pjTodoIn" placeholder="이 프로젝트에 할 일 추가 (Enter)"><input type="date" class="inp" id="pjTodoDue" title="마감"></div>` + pjGroups(pjTodos(p.id), t, true);
 }
 function pjGroups(a, t, noProj) {
-  const open = a.filter(x => !x.done).sort((x, y) => (x.due || '9').localeCompare(y.due || '9'));
+  const waits = a.filter(x => !x.done && x.kind === 'wait');
+  const open = a.filter(x => !x.done && x.kind !== 'wait').sort((x, y) => (x.due || '9').localeCompare(y.due || '9'));
   const late = open.filter(x => x.due && x.due < t), soon = open.filter(x => x.start && x.start > t && !(x.due && x.due < t));
   const now = open.filter(x => !late.includes(x) && !soon.includes(x));
   const done = a.filter(x => x.done).sort((x, y) => (y.doneAt || '').localeCompare(x.doneAt || ''));
   const g = (l, arr) => arr.length ? `<div class="group-l">${l} ${arr.length}</div>` + arr.map(x => todoRow(x, { ref: t, noProj })).join('') : '';
-  const h = g('마감 지남', late) + g('진행', now) + g('예정', soon) + g('끝낸 일', done);
+  const h = g('마감 지남', late) + g('진행', now) + g('예정', soon) + g('답 기다리는 중', waits) + g('끝낸 일', done);
   return `<div class="sec">${h || empty('할 일이 없습니다')}</div>`;
 }
 function pjAddTodo() {
@@ -972,7 +989,7 @@ function renderWeekGrid() {
   const cols = days.map((s, i) => {
     const doc = docs[dayPath(s)]?.data, hol = holiday(s), dow = (i + 1) % 7;
     const ev = live(doc?.events).sort((a, b) => (a.start || '99').localeCompare(b.start || '99'));
-    const due = all.filter(x => !x.done && x.due === s), done = all.filter(x => x.done && x.doneAt?.slice(0, 10) === s);
+    const due = all.filter(x => !x.done && x.kind !== 'wait' && x.due === s), done = all.filter(x => x.done && x.doneAt?.slice(0, 10) === s);
     const ch = live(doc?.changes);
     nEv += ev.length; nDue += due.length; nDone += done.length;
     const now = nowHM(), isT = s === t;
@@ -991,14 +1008,14 @@ function renderWeekGrid() {
       ${!ev.length && !due.length && !done.length ? '<div class="wk-empty">-</div>' : ''}</div>`;
   }).join('');
   $('wkGrid').innerHTML = cols;
-  const late = all.filter(x => !x.done && x.due && x.due < ws).length;
+  const late = all.filter(x => !x.done && x.kind !== 'wait' && x.due && x.due < ws).length;
   // 숫자 칸 대신 제목 아래 한 줄 (오늘 화면과 같은 자리)
   $('tdSum').innerHTML = [nEv ? `일정 <b>${nEv}</b>개` : '일정 없음', nDue ? `마감 남은 일 <b>${nDue}</b>건` : '', nDone ? `끝낸 일 <b>${nDone}</b>건` : '',
     late ? `<b class="late">지난주까지 밀린 일 ${late}건</b>` : ''].filter(Boolean).join(', ');
   // 프로젝트 진척: 이번 주 끝낸 일 / 남은 일
   const we = addDays(ws, 6), rows = [...projects().filter(p => p.status !== 'done'), { id: '', name: '프로젝트 없음', color: 'var(--line2)' }].map(p => {
     const a = all.filter(x => (x.project || '') === p.id), wd = a.filter(x => x.done && x.doneAt && x.doneAt.slice(0, 10) >= ws && x.doneAt.slice(0, 10) <= we).length;
-    const op = a.filter(x => !x.done).length, dueW = a.filter(x => !x.done && x.due && x.due >= ws && x.due <= we).length;
+    const op = a.filter(x => !x.done && x.kind !== 'wait').length, dueW = a.filter(x => !x.done && x.kind !== 'wait' && x.due && x.due >= ws && x.due <= we).length;
     if (!p.id && !wd && !op) return '';
     const s = pjStat(p.id), pct = s.all ? Math.round(s.done / s.all * 100) : 0;
     return `<div class="wk-pj" ${p.id ? `data-open-pj="${p.id}"` : ''}><i style="background:${p.color}"></i><span class="nm">${esc(p.name)}</span><div class="bar"><b style="width:${pct}%;background:${p.color}"></b></div><span class="nums">이번 주 끝냄 <b>${wd}</b>, 이번 주 마감 ${dueW}, 남음 ${op}</span></div>`;
@@ -1077,10 +1094,10 @@ catOpts($('mtCat'));
 $('mtPeople').oninput = () => { $('mtRoom').textContent = roomFor(peopleList($('mtPeople').value).length); };
 $('mtAdd').onclick = () => {
   const title = $('mtTitle').value.trim(); if (!title) { $('mtTitle').focus(); return; }
-  const id = uid(), u = Date.now(), start = $('mtStart').value;
+  const id = uid(), u = Date.now(), start = tval('mtStart');
   day().meetings.push({ id, u, start, title, people: $('mtPeople').value.trim(), cat: $('mtCat').value, agenda: '', notes: '', decisions: [], actions: [] });
   day().events.push({ id: uid(), u, start, title, place: '', meetingId: id });
-  $('mtTitle').value = $('mtPeople').value = $('mtStart').value = ''; $('mtRoom').textContent = '';
+  $('mtTitle').value = $('mtPeople').value = ''; tset('mtStart'); $('mtRoom').textContent = '';
   touch(dp()); render();
 };
 $('mtTitle').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) $('mtAdd').click(); };
@@ -1292,9 +1309,10 @@ function buildReview() {
   L.push('A. 마감 성과 리뷰', PH, '', ...block('성과분석', 1), '',
     '2. DB 분배', '', '1) DB 분배 계획 및 실행', ...block('DB 분배', 0, '   '), '',
     '3. 성과 정제', '', '1) 일일 마감성과 정제', '', ...reqLines(), '',
-    '4. AI 활용 리소스 개선', '', ...block('리소스 개선'), '');
+    '4. AI 활용 리소스 개선', '', ...block('리소스 개선'), '',
+    '5. CMS 개발·개선', '', ...block('CMS 개발·개선'), '');
   if (loose.length) { L.push('(분류 없이 남긴 기록: 들어갈 칸으로 옮겨 주세요)'); for (const s of loose) L.push(s.startsWith('>') ? s : `- ${s}`); L.push('', ''); }
-  L.push('5. 진행 예정', '');
+  L.push('6. 진행 예정', '');
   for (const x of open) L.push(`- ${x.text}${x.due ? ` (${oneDay(x) ? '' : '~'}${md(x.due)})` : ''}`);
   const rqOpen = live(reqs().items).filter(x => x.status !== 'done');
   for (const x of rqOpen) L.push(`- ${x.from ? x.from + ' 요청, ' : ''}${x.text}${x.due ? ` (~${md(x.due)})` : ''}`);
