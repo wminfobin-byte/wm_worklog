@@ -150,6 +150,17 @@ a.due{text-decoration:underline}
 .tl-now .lbl{position:relative;z-index:1;justify-self:start;padding:0 8px 0 6px;background:var(--panel);color:var(--acc);font-weight:650;font-size:12.5px}
 
 /* 캘린더: Apple 캘린더 월 보기 */
+.sq-bar{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.sq-w{position:relative;flex:0 1 360px}.sq-in{width:100%;height:32px;font-size:13px;padding-right:28px}
+.sq-x{position:absolute;right:4px;top:3px;width:26px;height:26px;border:0;background:transparent;color:var(--sub);font-size:16px;line-height:1;cursor:pointer;border-radius:6px}
+.sq-n{font-size:13px;color:var(--sub)}.sq-n b{color:var(--blue)}
+.sq-res{background:#fff;border-radius:10px;box-shadow:var(--sh);padding:8px 12px;margin-bottom:14px;font-size:13px;max-height:340px;overflow:auto}
+.sq-res .sr-h{color:var(--sub);padding:4px 0 6px}
+.sq-res .sr{display:flex;gap:8px;padding:5px 0;border-top:1px solid var(--line2);cursor:pointer;line-height:1.45}
+.sq-res .sr:hover{background:#FAFAFC}.sq-res .sr .d{width:42px;flex:none;color:var(--sub);font-variant-numeric:tabular-nums}
+.sq-res .sr .k{width:50px;flex:none;color:var(--blue);font-weight:600}.sq-res .sr .t{font-weight:550}.sq-res .sr .x{color:var(--sub);overflow-wrap:anywhere}.sq-res .sr b{color:var(--ink);background:rgba(255,200,0,.35)}
+.dim{opacity:.28}
+.sq-chip{font-size:11px;color:var(--blue);background:rgba(10,132,255,.1);border-radius:6px;padding:1px 6px;align-self:flex-start;font-weight:600;margin:2px 0}
 .cal-bar{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 .cal-bar h2{margin:0;white-space:nowrap;font-size:24px;font-weight:700;letter-spacing:-.03em}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:var(--line);gap:1px;border-radius:var(--r);overflow:hidden;box-shadow:var(--sh)}
@@ -509,6 +520,8 @@ aside{overflow-y:auto}
   <!-- 주간 -->
   <section id="tab-week" class="hide">
 
+    <div class="sq-bar"><div class="sq-w"><input class="inp sq-in" id="wkQ" type="text" autocomplete="off" placeholder="일정·할 일·회의·메모에서 단어 찾기" aria-label="검색"><button class="sq-x hide" id="wkQX" title="지우기" aria-label="지우기">×</button></div><button class="btn" id="wkQAll">전체 기간에서 찾기</button><span class="sq-n" id="wkQCnt"></span></div>
+    <div class="sq-res hide" id="wkRes"></div>
     <div class="week" id="wkGrid"></div>
     <div class="sec" style="margin-top:18px">
       <div class="sec-h"><h2>이번 주 프로젝트 진척</h2><span class="n" id="wkLoad"></span></div>
@@ -537,6 +550,8 @@ aside{overflow-y:auto}
         <button class="ibtn" id="calNext" title="다음 달">›</button>
       </div>
     </div>
+    <div class="sq-bar"><div class="sq-w"><input class="inp sq-in" id="calQ" type="text" autocomplete="off" placeholder="일정·할 일·회의·메모에서 단어 찾기" aria-label="검색"><button class="sq-x hide" id="calQX" title="지우기" aria-label="지우기">×</button></div><button class="btn" id="calQAll">전체 기간에서 찾기</button><span class="sq-n" id="calQCnt"></span></div>
+    <div class="sq-res hide" id="calRes"></div>
     <div class="cal" id="calGrid"></div>
     <div class="cal-legend"><span><i class="lg-room"></i>회의실 예약</span><span><i class="lg-ev"></i>일정</span><span><i class="lg-due"></i>할 일 마감</span><span><i class="lg-ch"></i>바뀐 것 있음</span><span style="color:var(--red)">빨간 날: 일요일, 공휴일</span><span id="calLoad" style="margin-left:auto"></span></div>
   </section>
@@ -814,6 +829,63 @@ function linkMeeting(projects, meeting, pid, u) {
   }
   return changed;
 }
+// ───────── 검색 (주간·캘린더) ─────────
+// 띄어 쓴 단어는 모두 들어 있어야 맞음(AND), 대소문자 무시, 부분 일치. 한 항목 안에서는 칸이 달라도 됨.
+const sTerms = q => String(q ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+function searchMatch(text, query) {
+  const t = sTerms(query); if (!t.length) return false;
+  const x = String(text ?? '').toLowerCase();
+  return t.every(w => x.includes(w));
+}
+// 맞은 곳 앞뒤 n자. 첫 단어의 첫 맞춤 자리(없으면 다른 단어)
+function snippet(text, query, n = 30) {
+  const t = sTerms(query); if (!t.length) return null;
+  const s = String(text ?? '').replace(/\s+/g, ' '), low = s.toLowerCase();
+  for (const w of t) {
+    const i = low.indexOf(w); if (i < 0) continue;
+    let a = Math.max(0, i - n), z = i + w.length + n;
+    if (a > 0 && /[\uDC00-\uDFFF]/.test(s[a])) a++;                 // 글자 쌍(이모지 등)을 반으로 자르지 않음
+    if (z < s.length && /[\uD800-\uDBFF]/.test(s[z - 1])) z--;
+    return { before: s.slice(a, i), hit: s.slice(i, i + w.length), after: s.slice(i + w.length, z) };
+  }
+  return null;
+}
+// fields: [[칸 이름, 글]...]. 항목 전체에서 모든 단어가 있으면 맞음 → 첫 단어가 처음 나오는 칸으로 한 줄
+function searchItem(base, fields, query) {
+  const t = sTerms(query); if (!t.length) return null;
+  const lows = fields.map(f => String(f[1] ?? '').toLowerCase());
+  if (!t.every(w => lows.some(l => l.includes(w)))) return null;
+  for (const w of t) {
+    const i = lows.findIndex(l => l.includes(w));
+    if (i >= 0) return Object.assign({}, base, { field: fields[i][0], text: String(fields[i][1]), snip: snippet(fields[i][1], query) });
+  }
+  return null;
+}
+function searchDay(date, day, query) {
+  const out = [], add = h => { if (h) out.push(h); };
+  if (!day || !sTerms(query).length) return out;
+  const L = a => (a || []).filter(x => x && !x.del);
+  const mts = L(day.meetings).map(x => searchItem({ date, kind: '회의', id: x.id, title: x.title || '' },
+    [['제목', x.title], ['참석자', x.people], ['안건', x.agenda], ['회의 메모', x.notes],
+      ...(x.decisions || []).map(d => ['결정', d]), ...(x.actions || []).map(a => ['후속 할 일', a]), ['녹취록', x.transcript]], query));
+  const mtHit = new Set(mts.filter(Boolean).map(h => h.id));
+  // 회의를 만들면 같이 생기는 일정(meetingId)은 그 회의가 맞았으면 따로 세지 않는다
+  for (const x of L(day.events)) if (!(x.meetingId && mtHit.has(x.meetingId))) add(searchItem({ date, kind: '일정', id: x.id, title: x.title || '' }, [['제목', x.title], ['장소', x.place]], query));
+  for (const x of L(day.memos)) add(searchItem({ date, kind: '메모', id: x.id, title: String(x.text || '').slice(0, 30) }, [['메모', x.text]], query));
+  mts.forEach(add);
+  for (const x of L(day.changes)) add(searchItem({ date, kind: '바뀐 것', id: x.id, title: String(x.text || '').slice(0, 30) }, [['바뀐 것', x.text]], query));
+  return out;
+}
+// 할 일: 끝낸 일은 끝낸 날(오늘 화면에 나오는 날), 아니면 마감일, 없으면 ''(화면에서 오늘로)
+function searchTodos(items, query) {
+  const out = [];
+  for (const x of items || []) {
+    if (!x || x.del) continue;
+    const h = searchItem({ date: x.done ? (x.doneAt ? String(x.doneAt).slice(0, 10) : (x.due || '')) : (x.due || ''), kind: '할 일', id: x.id, title: x.text || '', done: !!x.done }, [['할 일', x.text]], query);
+    if (h) out.push(h);
+  }
+  return out;
+}
 /* @meet-core:end */
 const b64e = s => { const b = new TextEncoder().encode(s); let r = ''; for (let i = 0; i < b.length; i += 0x8000) r += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(r); };
 const b64d = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, '')), c => c.charCodeAt(0)));
@@ -847,7 +919,24 @@ function mergeDoc(local, remote, path) {
 const docs = {};   // path → { data, sha, dirty }
 const blank = path => path === 'holidays.json' ? { items: {} } : (path === 'todos.json' || path === 'projects.json' || path === 'requests.json') ? { items: [] } : { date: path.slice(5, 15), changes: [], events: [], memos: [], meetings: [], review: null };
 function cacheGet(path) { try { return JSON.parse(localStorage.getItem(LS.cache + path)); } catch { return null; } }
-function cacheSet(path) { localStorage.setItem(LS.cache + path, JSON.stringify(docs[path])); }
+// 브라우저 저장 공간(오리진 5MB, 다른 대시보드와 공유)이 차도 던지지 않는다: 오래된 days/ 캐시(고치는 중인 것 제외)를 지우며 다시 넣고, 그래도 안 되면 알리고 넘어간다.
+let cacheFullWarned = false;
+function cacheSet(path) {
+  const key = LS.cache + path, val = JSON.stringify(docs[path]);
+  const put = () => { try { localStorage.setItem(key, val); return true; } catch { return false; } };
+  if (put()) return true;
+  const pre = LS.cache + 'days/', old = [];
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(pre) && k !== key) old.push(k); } } catch {}
+  old.sort();   // 날짜 오래된 순
+  for (const k of old) {
+    const p = k.slice(LS.cache.length);
+    if (docs[p]?.dirty) continue;
+    try { if (/"dirty":\s*true/.test(localStorage.getItem(k) || '')) continue; localStorage.removeItem(k); } catch { continue; }
+    if (put()) return true;
+  }
+  if (!cacheFullWarned) { cacheFullWarned = true; try { toast('이 기기 저장 공간이 가득 찼습니다'); } catch {} }
+  return false;
+}
 
 async function load(path) {
   const c = cacheGet(path);
@@ -1864,11 +1953,12 @@ function renderWeekGrid() {
   const ws = weekStart(cur), t = todayStr(), days = [...Array(7)].map((_, i) => addDays(ws, i));
   const all = live(todos().items);
   let nEv = 0, nDue = 0, nDone = 0;
+  sqTally.n = 0;
   const cols = days.map((s, i) => {
     const doc = docs[dayPath(s)]?.data, hol = holiday(s), dow = (i + 1) % 7;
     const ev = live(doc?.events).sort((a, b) => (a.start || '99').localeCompare(b.start || '99'));
     const due = all.filter(x => !x.done && x.kind !== 'wait' && x.due === s), done = all.filter(x => x.done && x.doneAt?.slice(0, 10) === s);
-    const ch = live(doc?.changes);
+    const ch = live(doc?.changes), sc = sqChip(s, doc);
     nEv += ev.length; nDue += due.length; nDone += done.length;
     const now = nowHM(), isT = s === t;
     const past = x => s < t || (isT && x.start && (x.end || x.start) < now);
@@ -1876,16 +1966,17 @@ function renderWeekGrid() {
     const evH = ev.map(x => {
       let pre = '';
       if (!nowDone && x.start && !x.allDay && x.start > now) { pre = `<div class="wk-now">지금 ${now}</div>`; nowDone = true; }
-      return pre + `<div class="wk-ev ${x.source === 'room' && x.room?.role === 'pending' ? 'pending' : ''} ${past(x) ? 'past' : ''}"><span class="tm">${esc(x.allDay ? '종일' : (x.start || '미정'))}${x.source === 'room' && x.room?.role === 'pending' ? ' 응답 필요' : ''}</span><span class="tt">${esc(x.title)}</span>${x.place ? `<span class="pl">${esc(x.place)}</span>` : ''}</div>`;
+      return pre + `<div class="wk-ev${sqDim(x.title + ' ' + (x.place || ''), x.meetingId && sc.mt.has(x.meetingId))} ${x.source === 'room' && x.room?.role === 'pending' ? 'pending' : ''} ${past(x) ? 'past' : ''}"><span class="tm">${esc(x.allDay ? '종일' : (x.start || '미정'))}${x.source === 'room' && x.room?.role === 'pending' ? ' 응답 필요' : ''}</span><span class="tt">${esc(x.title)}</span>${x.place ? `<span class="pl">${esc(x.place)}</span>` : ''}</div>`;
     }).join('') + (nowDone ? '' : `<div class="wk-now">지금 ${now}</div>`);
-    const tdH = (arr, isDone) => arr.map(x => { const pj = projOf(x.project); return `<label class="wk-td ${isDone ? 'done' : (s < t ? 'late' : '')}"><input type="checkbox" class="ck sm" data-td="${x.id}" ${isDone ? 'checked' : ''}><span>${pj ? `<i style="background:${pj.color}"></i>` : ''}${esc(x.text)}</span></label>`; }).join('');
+    const tdH = (arr, isDone) => arr.map(x => { const pj = projOf(x.project); return `<label class="wk-td${sqDim(x.text)} ${isDone ? 'done' : (s < t ? 'late' : '')}"><input type="checkbox" class="ck sm" data-td="${x.id}" ${isDone ? 'checked' : ''}><span>${pj ? `<i style="background:${pj.color}"></i>` : ''}${esc(x.text)}</span></label>`; }).join('');
     return `<div class="wk-col ${s === t ? 'today' : ''} ${s < t ? 'pastday' : ''} ${dow === 0 || dow === 6 ? 'wkend' : ''}">
       <div class="wk-h" data-wk-day="${s}"><span class="wd ${dow === 0 || hol ? 'red' : dow === 6 ? 'blue' : ''}">${WEEK[dow]}</span><b>${Number(s.slice(8))}</b>${hol ? `<span class="hol">${esc(hol)}</span>` : ''}</div>
-      ${ch.length ? `<div class="wk-ch" title="${esc(ch.map(c => c.text).join('\n'))}">바뀐 것 ${ch.length}</div>` : ''}
+      ${sc.html}${ch.length ? `<div class="wk-ch" title="${esc(ch.map(c => c.text).join('\n'))}">바뀐 것 ${ch.length}</div>` : ''}
       ${evH}${due.length ? `<div class="wk-l">마감</div>${tdH(due, false)}` : ''}${done.length ? `<div class="wk-l">끝냄</div>${tdH(done, true)}` : ''}
       ${!ev.length && !due.length && !done.length ? '<div class="wk-empty">-</div>' : ''}</div>`;
   }).join('');
   $('wkGrid').innerHTML = cols;
+  sqCount('wk', sqTally.n);
   const late = all.filter(x => !x.done && x.kind !== 'wait' && x.due && x.due < ws).length;
   // 숫자 칸 대신 제목 아래 한 줄 (오늘 화면과 같은 자리)
   $('tdSum').innerHTML = [nEv ? `일정 <b>${nEv}</b>개` : '일정 없음', nDue ? `마감 남은 일 <b>${nDue}</b>건` : '', nDone ? `끝낸 일 <b>${nDone}</b>건` : '',
@@ -1924,36 +2015,46 @@ async function monthDocs(ym) {
   for (let i = 0; i < 42; i++) { const d = new Date(start); d.setDate(start.getDate() + i); want.add(ymd(d)); }
   return docsFor(want);
 }
+// days/ 파일 하나를 받는다: 이미 받아 둔 것과 sha가 같거나 고치는 중이면 그대로, 아니면 받아서 캐시. (달·주 화면과 전체 기간 찾기가 같이 씀)
+async function loadDayDoc(f, memOnly) {
+  const p = 'days/' + f.name, d = docs[p] || cacheGet(p);
+  if (d && (d.sha === f.sha || d.dirty)) { docs[p] = d; return d; }
+  const { data, sha } = await ghGet(p);
+  if (docs[p]?.dirty) return docs[p];   // 받는 사이 고치기 시작했으면 그 기록을 둔다
+  docs[p] = { data, sha, dirty: false };
+  // 전체 기간 찾기(memOnly)는 메모리에만 둔다. 이미 캐시된 날짜면 그 캐시만 새로 고침
+  if (!memOnly || localStorage.getItem(LS.cache + p) != null) cacheSet(p);
+  return docs[p];
+}
 async function docsFor(want) {
   // days/ 목록에서 원하는 날짜 파일만 골라, 이미 받아 둔 것과 sha가 같으면 다시 받지 않는다
   if (!cfg.token) return;
   const list = await ghList('days');
-  await Promise.all(list.filter(f => want.has(f.name.slice(0, 10))).map(async f => {
-    const p = 'days/' + f.name, d = docs[p] || cacheGet(p);
-    if (d && (d.sha === f.sha || d.dirty)) { docs[p] = d; return; }
-    const { data, sha } = await ghGet(p);
-    docs[p] = { data, sha, dirty: false }; cacheSet(p);
-  }));
+  await Promise.all(list.filter(f => want.has(f.name.slice(0, 10))).map(loadDayDoc));
 }
 function renderCalGrid() {
   const [y, m] = calMonth.split('-').map(Number);
   $('calTitle').textContent = `${y}년 ${m}월`;
   const start = calStart(calMonth), t = todayStr(), dues = {};
+  sqTally.n = 0;
   for (const x of live(docs['todos.json']?.data?.items)) if (!x.done && x.due) (dues[x.due] ||= []).push(x);
   let h = ['일', '월', '화', '수', '목', '금', '토'].map((w, i) => `<div class="dow ${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${w}</div>`).join('');
   for (let i = 0; i < 42; i++) {
     const d = new Date(start); d.setDate(start.getDate() + i);
     const s = ymd(d), doc = docs[dayPath(s)]?.data, dow = d.getDay();
     const ev = live(doc?.events).sort((a, b) => (a.start || '99').localeCompare(b.start || '99'));
-    const items = ev.map(x => `<div class="e ${x.source === 'room' ? (x.room?.role === 'pending' ? 'pending' : 'room') : ''}" title="${esc((x.start || '') + ' ' + x.title + (x.place ? ' @' + x.place : ''))}"><span class="tm">${esc(x.start || '')}</span>${esc(x.title)}</div>`)
-      .concat((dues[s] || []).map(x => `<div class="e due" title="마감: ${esc(x.text)}">마감 ${esc(x.text)}</div>`));
+    const sc = sqChip(s, doc);
+    const items = ev.map(x => { const dm = sqDim((x.title || '') + ' ' + (x.place || ''), x.meetingId && sc.mt.has(x.meetingId)); return { hit: !dm, html: `<div class="e${dm} ${x.source === 'room' ? (x.room?.role === 'pending' ? 'pending' : 'room') : ''}" title="${esc((x.start || '') + ' ' + x.title + (x.place ? ' @' + x.place : ''))}"><span class="tm">${esc(x.start || '')}</span>${esc(x.title)}</div>` }; })
+      .concat((dues[s] || []).map(x => { const dm = sqDim(x.text); return { hit: !dm, html: `<div class="e due${dm}" title="마감: ${esc(x.text)}">마감 ${esc(x.text)}</div>` }; }));
+    if (sqOn()) items.sort((p, q) => q.hit - p.hit);   // 검색 중에는 맞는 것을 먼저 (+N 뒤에 숨지 않게)
     const MAX = 3;
     const hol = holiday(s);
     h += `<div class="d ${d.getMonth() !== m - 1 ? 'out' : ''} ${s === t ? 'today' : ''} ${s === cur ? 'sel' : ''} ${dow === 0 || hol ? 'sun' : dow === 6 ? 'sat' : ''}" data-cal="${s}">
       <div class="num"><b>${d.getDate()}</b>${hol ? `<span class="hol">${esc(hol)}</span>` : ''}${live(doc?.changes).length ? '<i class="ch" title="바뀐 것 있음"></i>' : ''}</div>
-      ${items.slice(0, MAX).join('')}${items.length > MAX ? `<div class="more">+${items.length - MAX}</div>` : ''}</div>`;
+      ${sc.html}${items.slice(0, MAX).map(i => i.html).join('')}${items.length > MAX ? `<div class="more">+${items.length - MAX}</div>` : ''}</div>`;
   }
   $('calGrid').innerHTML = h;
+  sqCount('cal', sqTally.n);
 }
 async function renderCal() {
   renderCalGrid();
@@ -1965,6 +2066,96 @@ $('calPrev').onclick = () => moveMonth(-1);
 $('calNext').onclick = () => moveMonth(1);
 $('calNow').onclick = () => { calMonth = todayStr().slice(0, 7); renderCal(); };
 $('calGrid').onclick = e => { const c = e.target.closest('[data-cal]'); if (!c) return; calMonth = c.dataset.cal.slice(0, 7); openDay(c.dataset.cal); setTab('today'); };
+
+// ───────── 검색 (주간·캘린더) ─────────
+// 칸 하나(sq)를 두 화면이 같이 쓴다. A: 보는 주·달에서 맞지 않는 칸을 흐리게. B: [전체 기간에서 찾기] — days/ 전부를 받아 날짜 최신순 목록.
+// 순수 규칙(searchMatch·snippet·searchDay·searchTodos)은 위 meet-core 블록. 받는 동안 기록을 바꾸지 않는다(dirty 안 올림).
+let sq = '', sqSeq = 0, sqRes = null, sqTimer;
+const sqTally = { n: 0 }, SQ_MAX = 200, sqOn = () => sTerms(sq).length > 0;
+function sqDim(text, noCount) { if (!sqOn()) return ''; if (searchMatch(text, sq)) { if (!noCount) sqTally.n++; return ''; } return ' dim'; }
+function sqChip(s, doc) {
+  if (!sqOn() || !doc) return { html: '', mt: new Set() };
+  let mt = 0, mm = 0, ch = 0; const ids = new Set();
+  for (const h of searchDay(s, doc, sq)) { if (h.kind === '회의') { mt++; ids.add(h.id); } else if (h.kind === '메모') mm++; else if (h.kind === '바뀐 것') ch++; }
+  sqTally.n += mt + mm + ch;
+  const parts = [mt && `회의 ${mt}`, mm && `메모 ${mm}`, ch && `바뀐 것 ${ch}`].filter(Boolean);
+  return { html: parts.length ? `<div class="sq-chip">${parts.join(' · ')}</div>` : '', mt: ids };
+}
+function sqCount(k, n) { $(k + 'QCnt').innerHTML = sqOn() ? `보이는 곳에서 <b>${n}</b>건` : ''; }
+function sqPaint() {
+  const r = sqRes; let h = '';
+  if (r) {
+    const note = r.note ? ` <span>${esc(r.note)}</span>` : '';
+    if (r.loading) h = `<div class="sr-h">불러오는 중 ${r.done}/${r.total}${note}</div>`;
+    else h = `<div class="sr-h">「${esc(r.q)}」 ${r.hits.length ? `${r.hits.length}건` : '찾은 글이 없습니다'}${r.more ? ` — ${SQ_MAX}개까지만 보입니다, 단어를 더 넣어 주세요` : ''}${note}</div>` +
+      r.hits.map(x => {
+        const sn = x.snip, md_ = x.date ? `${+x.date.slice(5, 7)}/${+x.date.slice(8, 10)}` : '';
+        return `<div class="sr" data-sr-d="${esc(x.date)}" data-sr-k="${esc(x.kind)}" data-sr-id="${esc(x.id)}"><span class="d">${md_}</span><span class="k">${esc(x.kind)}</span><span class="x"><span class="t">${esc(x.title)}</span>${sn ? ` — ${x.field === '녹취록' ? '녹취록: ' : ''}${esc(sn.before)}<b>${esc(sn.hit)}</b>${esc(sn.after)}` : ''}</span></div>`;
+      }).join('');
+  }
+  for (const k of ['wk', 'cal']) { const el = $(k + 'Res'); el.classList.toggle('hide', !r); el.innerHTML = h; }
+}
+function sqSet(v, from) {
+  for (const k of ['wk', 'cal']) { const i = $(k + 'Q'); if (i !== from && i.value !== v) i.value = v; $(k + 'QX').classList.toggle('hide', !v); }
+  if (v === sq) return;   // 값이 같으면(한글 조합 끝 input 등) 찾는 중인 것을 취소하지 않는다
+  sq = v;
+  ++sqSeq; sqRes = null; sqPaint();
+  clearTimeout(sqTimer); sqTimer = setTimeout(() => { if (tab === 'week') renderWeekGrid(); else if (tab === 'cal') renderCalGrid(); }, 200);
+}
+async function sqAll() {
+  if (!sqOn()) return;
+  const seq = ++sqSeq, q = sq, res = sqRes = { q, loading: true, done: 0, total: 0, hits: [], more: false, note: '' };
+  sqPaint();
+  let complete = false;
+  if (cfg.token) {
+    let list = null;
+    try { list = await ghList('days'); } catch { res.note = '목록을 받지 못해 이 기기에 받아 둔 날짜만 찾았습니다'; }
+    if (seq !== sqSeq) return;
+    if (list) {
+      complete = true;
+      const files = list.filter(f => /^\d{4}-\d\d-\d\d\.json$/.test(f.name)); res.total = files.length;
+      let i = 0, fail = 0;
+      await Promise.all(Array.from({ length: Math.min(6, files.length) }, async () => {
+        while (seq === sqSeq && i < files.length) {
+          const f = files[i++]; try { await loadDayDoc(f, true); } catch { fail++; }
+          res.done++; if (res.done % 4 === 0 || res.done === res.total) sqPaint();
+        }
+      }));
+      if (seq !== sqSeq) return;
+      if (fail) res.note = `${fail}개 날짜는 받지 못해 빠졌습니다`;
+    }
+  } else res.note = '이 기기에 받아 둔 날짜만 찾았습니다';
+  const found = new Map();   // 날짜 → 기록 (메모리에 있는 것 + 브라우저에 캐시된 것)
+  for (const k of Object.keys(docs)) if (k.startsWith('days/')) found.set(k.slice(5, 15), docs[k].data);
+  if (!complete) for (let n = 0; n < localStorage.length; n++) {
+    const k = localStorage.key(n); if (!k.startsWith(LS.cache + 'days/')) continue;
+    const p = k.slice(LS.cache.length), d = p.slice(5, 15); if (!found.has(d)) found.set(d, cacheGet(p)?.data);
+  }
+  let hits = [];
+  for (const [d, data] of found) hits.push(...searchDay(d, data, q));
+  hits.push(...searchTodos((docs['todos.json'] || { data: cacheGet('todos.json')?.data }).data?.items, q));
+  const t = todayStr(); for (const h of hits) if (!h.date) h.date = t;
+  hits.sort((a, b) => b.date.localeCompare(a.date));
+  res.more = hits.length > SQ_MAX; res.hits = hits.slice(0, SQ_MAX); res.loading = false; sqPaint();
+}
+function sqGo(d) {
+  const date = d.srD || todayStr();
+  if (d.srK === '회의') { recAct(() => goMeeting(date, d.srId)); return; }
+  openDay(date); setTab('today');
+}
+for (const k of ['wk', 'cal']) {
+  const inp = $(k + 'Q');
+  inp.oninput = () => sqSet(inp.value, inp);
+  inp.onkeydown = e => {
+    if (e.isComposing || e.keyCode === 229) return;   // 한글 조합 중 Enter
+    if (e.key === 'Enter') { e.preventDefault(); sqAll(); }
+    if (e.key === 'Escape' && inp.value) { e.stopPropagation(); sqSet(''); }
+  };
+  $(k + 'QAll').onclick = sqAll;
+  $(k + 'QX').onclick = () => { sqSet(''); inp.focus(); };
+  $(k + 'Res').onclick = e => { const r = e.target.closest('.sr'); if (r) sqGo(r.dataset); };
+}
+window.__sq = { sqAll, sqSet, get res() { return sqRes; } };
 
 // ───────── 입력 이벤트 ─────────
 const catOpts = sel => { sel.innerHTML = CATS.map(c => `<option>${c}</option>`).join(''); sel.value = 'DB 분배'; };
